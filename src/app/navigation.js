@@ -1,9 +1,10 @@
-import { Building2, CarFront, CircleDot, ClipboardCheck, FileText, LayoutDashboard, MapPin, ShieldCheck, Users, Wrench } from 'lucide-react';
+import { BarChart3, Building2, CarFront, CircleDot, ClipboardCheck, FileText, LayoutDashboard, MapPin, ShieldCheck, Users, Wrench } from 'lucide-react';
 
 export const ICONS = {
   Dashboard: LayoutDashboard,
   Dealers: Building2,
   Dealer: Building2,
+  'Dealer Analytics': BarChart3,
   System: ShieldCheck,
   Vehicle: CarFront,
   Document: FileText,
@@ -28,6 +29,7 @@ export const navFor = (user) => {
     return [
       ['dashboard', 'Platform Dashboard'],
       ['dealers', 'Dealer Management'],
+      ['dealer-analytics', 'Dealer Analytics'],
       ['public-lead-settings', 'Public Lead Form'],
       ['admins', 'Dealer Admin Accounts'],
       ['activity', 'System Analytics'],

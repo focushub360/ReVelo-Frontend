@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import '../styles/Dashboard.css';
@@ -9,8 +9,24 @@ const Badge = ({ children, green = false }) => <span className={`badge ${green ?
 
 export function DealerOversight({ managerMode = false }) {
   const [id, setId] = useState('');
+  const [search, setSearch] = useState('');
+  const [stage, setStage] = useState('All stages');
   const list = useQuery({ queryKey: ['dealer-oversight'], queryFn: () => api.get('/dealer-oversight').then((r) => r.data), retry: false });
   const detail = useQuery({ queryKey: ['dealer-case', id], queryFn: () => api.get(`/dealer-oversight/${id}`).then((r) => r.data), enabled: Boolean(id), retry: false });
+  const cases = list.data || [];
+  const caseStage = (item) => {
+    if (!item.intake) return 'Awaiting intake';
+    if (!item.technicalReport) return 'Technical review';
+    if (!item.acquisition) return 'Manager decision';
+    if (!item.workOrder || item.workOrder.status !== 'Completed') return 'Refurbishment';
+    if (!item.acquisition?.pricing?.finalListingPrice) return 'Final pricing';
+    return 'Ready for sale';
+  };
+  const filteredCases = cases.filter((item) => {
+    const vehicle = item.enquiry?.vehicle || {}; const seller = item.enquiry?.person || {};
+    const match = `${vehicle.registration || ''} ${vehicle.vehicleCode || ''} ${vehicle.make || ''} ${vehicle.model || ''} ${seller.name || ''} ${seller.phone || ''}`.toLowerCase().includes(search.trim().toLowerCase());
+    return match && (stage === 'All stages' || caseStage(item) === stage);
+  });
   return (
     <div className="operations-dashboard operations-dashboard-manager">
       <PageHero
@@ -24,7 +40,7 @@ export function DealerOversight({ managerMode = false }) {
       >
         <div className="dashboard-context">
           <p>Seller cases</p>
-          <strong>{list.data?.length || 0}</strong>
+          <strong>{cases.length}</strong>
         </div>
       </PageHero>
       <section className="card oversight-table mt-5 overflow-hidden">
@@ -33,12 +49,16 @@ export function DealerOversight({ managerMode = false }) {
             <p className="dashboard-section-eyebrow">Seller pipeline</p>
             <h2>Vehicle cases</h2>
           </div>
-          <span>{list.data?.length || 0} cases</span>
+          <span>{filteredCases.length} of {cases.length} cases</span>
+        </div>
+        <div className="oversight-table-toolbar">
+          <label className="record-search"><Search size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search seller, registration, make or model" aria-label="Search vehicle cases"/></label>
+          <label className="record-filter"><SlidersHorizontal size={16}/><select value={stage} onChange={(event) => setStage(event.target.value)} aria-label="Filter vehicle cases by stage"><option>All stages</option>{['Awaiting intake','Technical review','Manager decision','Refurbishment','Final pricing','Ready for sale'].map((option) => <option key={option}>{option}</option>)}</select></label>
         </div>
         {list.isLoading ? (
           <p className="p-6 text-slate-500">Loading workflow…</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto">
             <table className="table min-w-[1200px]">
               <thead>
                 <tr>
@@ -52,8 +72,8 @@ export function DealerOversight({ managerMode = false }) {
                 </tr>
               </thead>
               <tbody>
-                {list.data?.length ? (
-                  list.data.map((item) => {
+                {filteredCases.length ? (
+                  filteredCases.map((item) => {
                     const v = item.enquiry.vehicle || {};
                     const p = item.enquiry.person || {};
                     const price = item.acquisition?.pricing?.finalListingPrice;
@@ -101,7 +121,7 @@ export function DealerOversight({ managerMode = false }) {
                     );
                   })
                 ) : (
-                  <tr><td colSpan="7" className="p-10 text-center text-slate-500">No seller cases yet.</td></tr>
+                  <tr><td colSpan="7" className="p-10 text-center text-slate-500"><p className="font-semibold text-navy">{cases.length ? 'No matching vehicle cases' : 'No seller cases yet'}</p><p className="mt-1 text-sm">{cases.length ? 'Try a different search or workflow stage.' : 'Seller enquiries will appear here once they enter the dealership workflow.'}</p></td></tr>
                 )}
               </tbody>
             </table>

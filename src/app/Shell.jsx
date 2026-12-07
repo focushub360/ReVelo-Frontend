@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Activity as ActivityIcon, ArrowUpRight, ChevronLeft, ChevronRight, LayoutDashboard, Menu, ShieldCheck, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, LayoutDashboard, Menu, X } from 'lucide-react';
 import { api, setCsrf } from '../lib/api.js';
 import reveloLogo from '../assets/revelo-logo.png';
 import PublicLeadSettings from '../components/PublicLeadSettings.jsx';
 import { ICONS, navFor } from './navigation.js';
 import { Dashboard } from '../pages/Dashboard.jsx';
 import { Dealers } from '../pages/admin/Dealers.jsx';
+import { DealerAnalytics } from '../pages/admin/DealerAnalytics.jsx';
 import { AdminManagement } from '../pages/admin/AdminManagement.jsx';
 import { RecordPage } from '../pages/RecordPage.jsx';
 import { AcquisitionPage } from '../pages/AcquisitionPage.jsx';
@@ -18,7 +19,6 @@ import { SellerDiscussions } from '../pages/SellerDiscussions.jsx';
 import { PricingListing } from '../pages/PricingListing.jsx';
 import { RefurbishmentManagerWorkspace } from '../components/records/RefurbishmentManagerWorkspace.jsx';
 import { AppHeader } from '../components/layout/AppHeader.jsx';
-import { DashboardFooter } from '../components/layout/DashboardFooter.jsx';
 import '../styles/sidebar.css';
 
 export function Shell() {
@@ -38,6 +38,8 @@ export function Shell() {
   if (me.isLoading) return <div className="p-8">Loading ReVelo…</div>;
   if (me.isError) return <Navigate to="/login" />;
   const user = me.data;
+  const workspaceRole = user.operationalProfile || user.role;
+  const roleSlug = workspaceRole.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const nav = navFor(user);
   const navGroups = [
     { title: 'Overview', links: nav.filter(([to]) => to === 'dashboard') },
@@ -65,13 +67,21 @@ export function Shell() {
     />
   );
   return (
-    <div className={`app-shell min-h-screen md:flex ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className={`app-shell role-${roleSlug} min-h-screen lg:flex ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${parkingWorkspace ? 'parking-editor-mode' : ''}`}>
       {!parkingWorkspace && (
-        <button className="fixed bottom-5 right-5 z-[60] grid h-12 w-12 place-items-center rounded-full bg-navy text-white shadow-float md:hidden" aria-label="Toggle workspace navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+        <button className="fixed bottom-5 right-5 z-[60] grid h-12 w-12 place-items-center rounded-full bg-navy text-white shadow-float lg:hidden" aria-label="Toggle workspace navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
           {menuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       )}
-      <aside className={`app-sidebar relative w-full overflow-hidden bg-navy md:w-64 ${parkingWorkspace ? 'hidden' : `${menuOpen ? 'block' : 'hidden'} md:block`}`}>
+      {menuOpen && !parkingWorkspace && (
+        <button
+          type="button"
+          className="sidebar-backdrop fixed inset-0 z-[54] bg-slate-950/50 lg:hidden"
+          aria-label="Close workspace navigation"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+      <aside data-workspace-role={workspaceRole} className={`app-sidebar relative w-full overflow-hidden bg-navy lg:w-72 ${parkingWorkspace ? '' : `${menuOpen ? 'block' : 'hidden'} lg:block`}`}>
         <div className="sidebar-brand">
           <div className="sidebar-brand-mark">
             <img src={reveloLogo} alt="ReVelo" />
@@ -92,21 +102,13 @@ export function Shell() {
             {sidebarCollapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
           </button>
         </div>
-        <div className="sidebar-profile">
-          <span className="sidebar-profile-icon"><ShieldCheck size={16} /></span>
-          <span className="sidebar-profile-copy">
-            <span>Workspace</span>
-            <strong>{user.operationalProfile || user.role}</strong>
-          </span>
-          <span className="sidebar-profile-status" title="Secure workspace" />
-        </div>
         <nav className="sidebar-nav" aria-label="Workspace navigation">
           {navGroups.map((group, groupIndex) => (
             <div className="sidebar-nav-group" key={group.title} style={{ '--group-index': groupIndex }}>
               <p className="sidebar-nav-heading">{group.title}</p>
               <div className="sidebar-nav-links">
                 {group.links.map(([to, label]) => {
-                  const Icon = ICONS[label.split(' ')[0]] || LayoutDashboard;
+                  const Icon = ICONS[label] || ICONS[label.split(' ')[0]] || LayoutDashboard;
                   return (
                     <NavLink
                       key={to}
@@ -125,21 +127,10 @@ export function Shell() {
             </div>
           ))}
         </nav>
-        <div className="sidebar-footer">
-          <div className="sidebar-footer-art" aria-hidden="true">
-            <ActivityIcon size={19} />
-            <span />
-          </div>
-          <div className="sidebar-footer-copy">
-            <p className="sidebar-footer-title">ReVelo network</p>
-            <p className="sidebar-footer-subtitle"><span /> Workspace connected</p>
-          </div>
-          <span className="sidebar-footer-spark" aria-hidden="true">✧</span>
-        </div>
       </aside>
       <section className={`min-w-0 flex-1 ${parkingWorkspace ? 'parking-fullscreen' : ''}`}>
         {!parkingWorkspace && <AppHeader user={user} logout={logout} />}
-        <main className={`workspace ${parkingWorkspace ? 'min-h-screen p-3 md:p-4' : 'p-6 md:p-8'}`}>
+        <main className={`workspace ${parkingWorkspace ? 'min-h-screen p-0' : 'p-6 lg:p-8'}`}>
           {!parkingWorkspace && (
           <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400"><span>Workspace</span><span>/</span><span className="capitalize text-slate-600">{location.pathname.split('/').filter(Boolean).at(-1)?.replaceAll('-', ' ') || 'dashboard'}</span></div>
           )}
@@ -152,6 +143,7 @@ export function Shell() {
               path="/dealers"
               element={user.role === 'Super Admin' ? <Dealers /> : <Navigate to="/dashboard" />}
             />
+            <Route path="/dealer-analytics" element={user.role === 'Super Admin' ? <DealerAnalytics /> : <Navigate to="/dashboard" />} />
             <Route path="/admins" element={user.role === 'Super Admin' ? <AdminManagement /> : <Navigate to="/dashboard" />} />
             <Route path="/public-lead-settings" element={user.role === 'Super Admin' ? <PublicLeadSettings /> : <Navigate to="/dashboard" />} />
             <Route
@@ -185,7 +177,6 @@ export function Shell() {
             <Route path="/offers" element={record('Offers', 'sales')} />
             <Route path="*" element={<Navigate to="/dashboard" />} />
           </Routes>
-          <DashboardFooter />
         </main>
       </section>
     </div>

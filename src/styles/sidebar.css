@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  width: 16rem;
+  width: 18rem;
   padding: 18px 13px 14px;
   overflow-x: hidden;
   overflow-y: hidden;
@@ -628,7 +628,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023.98px) {
   .app-shell > .app-sidebar {
     position: fixed;
     top: 0;
@@ -638,12 +638,24 @@
     padding: 17px 13px max(16px, env(safe-area-inset-bottom));
   }
 
+  .app-shell > .app-sidebar.hidden {
+    display: none;
+  }
+
+  .app-shell.sidebar-collapsed > section:not(.parking-fullscreen) {
+    margin-left: 0;
+  }
+
+  .app-shell.sidebar-collapsed .topbar {
+    left: 0;
+  }
+
   .sidebar-collapse-toggle {
     display: none !important;
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .sidebar-collapse-toggle {
     display: flex;
   }
@@ -653,7 +665,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023.98px) {
   .app-shell.sidebar-collapsed > .app-sidebar {
     width: min(18rem, calc(100vw - 48px));
     padding: 17px 13px max(16px, env(safe-area-inset-bottom));
@@ -760,3 +772,81 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (min-width: 1024px) {
+  .sidebar-collapsed .sidebar-brand {
+    min-height: 82px;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0;
+  }
+
+  .sidebar-collapsed .sidebar-brand-copy,
+  .sidebar-collapsed .sidebar-brand-spark {
+    display: none;
+  }
+
+  .sidebar-collapsed .sidebar-collapse-toggle {
+    position: static;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 2% !important;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .sidebar-collapsed .sidebar-collapse-toggle:hover {
+    transform: translateX(1px);
+  }
+
+  .app-shell.sidebar-collapsed .sidebar-link {
+    width: 48px;
+    min-height: 48px;
+    margin: 0 auto;
+    border-radius: 2% !important;
+    padding: 4px;
+  }
+
+  .sidebar-collapsed .sidebar-link-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 2% !important;
+  }
+}
+
+/* ReVelo charcoal and gold workspace system. Shared by every authorised role. */
+.app-shell > .app-sidebar {
+  border-right-color: rgba(255,255,255,.10);
+  background: radial-gradient(ellipse at 10% 0%, rgba(212,167,44,.14), transparent 36%), linear-gradient(160deg,#242321 0%,#302e2a 58%,#3a3834 100%);
+  box-shadow: 12px 0 34px rgba(36,35,33,.16);
+}
+.app-sidebar::after { border-color:rgba(212,167,44,.12); box-shadow:0 0 0 22px rgba(212,167,44,.035),0 0 0 46px rgba(212,167,44,.018); }
+.sidebar-profile,.sidebar-footer { border-color:rgba(255,255,255,.11); background:linear-gradient(125deg,rgba(255,255,255,.07),rgba(255,255,255,.025)); }
+.sidebar-brand-caption,.sidebar-profile-copy > span,.sidebar-nav-heading { color:#C9C1B4; }
+.sidebar-profile-icon { border-color:rgba(212,167,44,.28); color:#E6BE4B; background:rgba(212,167,44,.12); }
+.sidebar-profile-copy strong,.sidebar-brand-name { color:#FFFDF8; }
+.sidebar-profile-status,.sidebar-footer-subtitle > span { background:#2F7D57; box-shadow:0 0 0 3px rgba(47,125,87,.16); }
+.app-shell .sidebar-link { color:#D8D1C5; }
+.sidebar-link-icon { border-color:rgba(255,255,255,.10); color:#D5C6A5; background:rgba(255,255,255,.045); }
+.app-shell .sidebar-link:hover { border-color:rgba(212,167,44,.22); color:#FFFDF8; background:rgba(212,167,44,.10); }
+.app-shell .sidebar-link:hover .sidebar-link-icon { border-color:rgba(212,167,44,.38); color:#F1CB63; background:rgba(212,167,44,.13); }
+.app-shell .sidebar-link.nav-active,.app-shell .sidebar-link.nav-active:hover { border-color:rgba(212,167,44,.42); color:#242321; background:#D4A72C; box-shadow:0 5px 15px rgba(0,0,0,.12); }
+.app-shell .sidebar-link.nav-active .sidebar-link-icon { border-color:rgba(36,35,33,.18); color:#242321; background:rgba(255,255,255,.22); }
+.app-shell .sidebar-link.nav-active .sidebar-link-icon svg,.app-shell .sidebar-link.nav-active .sidebar-link-arrow { color:#242321; }
+.app-shell .sidebar-link::before { background:#FFF2BF; }
+.sidebar-collapse-toggle { border-color:rgba(212,167,44,.45); color:#F1CB63; background:#302E2A; }
+.sidebar-collapse-toggle:hover { color:#242321; background:#D4A72C; }
+
+/* Scroll remains available with wheel/touch, without showing a visual rail. */
+.app-shell .sidebar-nav { scrollbar-width:none; -ms-overflow-style:none; }
+.app-shell .sidebar-nav::-webkit-scrollbar { display:none; width:0; height:0; }
+
+/* Keep the main navigation crisp and architectural, consistent with the forms. */
+.app-shell .sidebar-link,
+.sidebar-link-icon,
+.sidebar-profile,
+.sidebar-footer,
+.sidebar-brand-mark,
+.sidebar-collapse-toggle { border-radius:2% !important; }

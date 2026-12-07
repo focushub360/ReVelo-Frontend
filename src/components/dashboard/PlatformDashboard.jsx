@@ -1,154 +1,216 @@
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, Building2, CheckCircle2, Clock3, Plus, ShieldAlert, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
-import { PageHero } from '../layout/PageHero.jsx';
+
+const plans = ['Starter', 'Growth', 'Enterprise'];
+
+function MetricCard({ label, value, detail, Icon, tone = 'default' }) {
+  return (
+    <article className={`card platform-metric-card platform-metric-${tone} p-5`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="platform-kicker">{label}</p>
+          <p className="mt-3 text-3xl font-bold text-navy">{value}</p>
+        </div>
+        <span className="platform-metric-icon"><Icon size={19} /></span>
+      </div>
+      <p className="mt-3 text-sm text-slate-500">{detail}</p>
+    </article>
+  );
+}
 
 export function PlatformDashboard() {
-  const dealers = useQuery({
-    queryKey: ['platform-dealers'],
-    queryFn: () => api.get('/dealers').then((r) => r.data),
+  const dealersQuery = useQuery({
+    queryKey: ['dealers'],
+    queryFn: () => api.get('/dealers').then((response) => response.data),
     retry: false,
   });
-  const activity = useQuery({
-    queryKey: ['platform-activity'],
-    queryFn: () => api.get('/activity').then((r) => r.data),
+  const adminsQuery = useQuery({
+    queryKey: ['platform-admin-users'],
+    queryFn: () => api.get('/users').then((response) => response.data),
     retry: false,
   });
-  const list = dealers.data || [];
-  const active = list.filter((d) => d.active).length;
-  const pending = list.filter((d) => d.onboardingStatus !== 'Active').length;
+  const dealers = dealersQuery.data || [];
+  const admins = adminsQuery.data || [];
+  const dealerAdmins = admins.filter((user) => user.role === 'Dealer Admin' && user.active);
+  const pendingInvitations = dealerAdmins.filter((user) => user.passwordChangeRequired).length;
+  const liveWorkspaces = dealers.filter((dealer) => dealer.active && dealer.onboardingStatus === 'Active').length;
+  const suspendedTenants = dealers.filter((dealer) => !dealer.active || dealer.onboardingStatus === 'Suspended').length;
+  const activatedAdmins = dealerAdmins.length - pendingInvitations;
+  const readyPercent = dealers.length ? Math.round((liveWorkspaces / dealers.length) * 100) : 0;
+  const errors = [dealersQuery, adminsQuery].filter((query) => query.isError);
+  const tenantStages = [
+    { title: 'Tenant provisioned', value: dealers.length, detail: 'Workspace record created', Icon: Building2, unavailable: dealersQuery.isLoading || dealersQuery.isError },
+    { title: 'Admin activation', value: pendingInvitations, detail: 'Invitation awaiting first sign-in', Icon: Clock3, unavailable: adminsQuery.isLoading || adminsQuery.isError },
+    { title: 'Workspace live', value: liveWorkspaces, detail: 'Ready for dealer operations', Icon: CheckCircle2, unavailable: dealersQuery.isLoading || dealersQuery.isError },
+  ];
+
   return (
     <div className="operations-dashboard platform-dashboard">
-      <PageHero
-        eyebrow="SaaS platform command centre"
-        title="Platform Dashboard"
-        description="Monitor dealership portfolio health, onboarding progress, subscriptions and privileged platform activity."
-      >
-        <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-right">
-          <p className="text-xs text-slate-200">Portfolio health</p>
-          <p className="text-2xl font-bold">{list.length ? Math.round((active / list.length) * 100) : 0}%</p>
+      <section className="platform-command-hero">
+        <div className="platform-command-copy">
+          <p className="platform-command-eyebrow">SUPER ADMIN <i /> PLATFORM OPERATIONS</p>
+          <h1>Platform overview</h1>
+          <p>A clear view of dealer onboarding, account health, and subscription coverage.</p>
         </div>
-      </PageHero>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          ['Dealerships', list.length, '#72b7f2'],
-          ['Active tenants', active, '#b6dd52'],
-          ['Onboarding queue', pending, '#e7a62c'],
-          ['Platform activity', (activity.data || []).length, '#a78bfa'],
-        ].map(([label, value, color]) => (
-          <div className="card p-5" key={label}>
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-[.1em] text-slate-500">{label}</p>
-              <span className="h-3 w-3 rounded-full" style={{ background: color }} />
-            </div>
-            <p className="mt-3 text-3xl font-bold text-navy">{value}</p>
-            <p className="mt-1 text-xs text-slate-500">Live platform scope</p>
+        <div className="platform-hero-actions">
+          <Link className="platform-create-action" to="/dealers">
+            <Plus size={17} /> Create dealership
+          </Link>
+          <Link className="platform-secondary-action" to="/dealer-analytics">
+            Dealer analytics <ArrowRight size={15} />
+          </Link>
+          <Link className="platform-secondary-action" to="/activity">
+            Platform activity <ArrowRight size={15} />
+          </Link>
+        </div>
+      </section>
+
+      {errors.length > 0 && (
+        <div className="platform-query-error mt-5" role="alert">
+          Some platform information could not be loaded. Refresh the page or open the related section to try again.
+        </div>
+      )}
+
+      <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Platform summary">
+        <MetricCard
+          label="Dealer network"
+          value={dealersQuery.isLoading || dealersQuery.isError ? '—' : dealers.length}
+          detail="Provisioned dealership tenants"
+          Icon={Building2}
+        />
+        <MetricCard
+          label="Live workspaces"
+          value={dealersQuery.isLoading || dealersQuery.isError ? '—' : liveWorkspaces}
+          detail="Active and ready for operations"
+          Icon={CheckCircle2}
+          tone="success"
+        />
+        <MetricCard
+          label="Pending activations"
+          value={adminsQuery.isLoading || adminsQuery.isError ? '—' : pendingInvitations}
+          detail="Dealer admins yet to set a password"
+          Icon={Clock3}
+          tone="attention"
+        />
+        <MetricCard
+          label="Suspended tenants"
+          value={dealersQuery.isLoading || dealersQuery.isError ? '—' : suspendedTenants}
+          detail="Require platform review"
+          Icon={ShieldAlert}
+          tone="alert"
+        />
+      </section>
+
+      <section className="platform-onboarding card mt-6 p-5 md:p-6" aria-labelledby="platform-onboarding-title">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="platform-kicker">Dealer lifecycle</p>
+            <h2 className="mt-1 text-xl font-bold text-navy" id="platform-onboarding-title">From provisioning to live workspace</h2>
+            <p className="mt-1 text-sm text-slate-500">Track tenant setup and administrator activation.</p>
           </div>
-        ))}
-      </div>
-      <section className="mt-6 grid gap-6 xl:grid-cols-[1.1fr_.9fr]">
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+          <div className="platform-readiness">
+            <span>Portfolio readiness</span>
+            <strong>{dealersQuery.isLoading || dealersQuery.isError ? '—' : `${readyPercent}%`}</strong>
+          </div>
+        </div>
+        <div className="platform-stage-grid mt-6">
+          {tenantStages.map(({ title, value, detail, Icon, unavailable }, index) => (
+            <article className="platform-stage" key={title}>
+              <div className="platform-stage-icon"><Icon size={18} /></div>
+              <div className="mt-4 flex items-baseline justify-between gap-3">
+                <h3>{title}</h3>
+                <strong>{unavailable ? '—' : value}</strong>
+              </div>
+              <p>{detail}</p>
+              {index < tenantStages.length - 1 && <ArrowRight className="platform-stage-arrow" size={17} aria-hidden="true" />}
+            </article>
+          ))}
+        </div>
+        <div className="platform-readiness-track" aria-label={`${readyPercent}% of dealerships have live workspaces`}>
+          <span style={{ width: `${dealersQuery.isError ? 0 : readyPercent}%` }} />
+        </div>
+      </section>
+
+      <section className="mt-6 grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
+        <article className="card overflow-hidden">
+          <header className="platform-panel-header">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[.12em] text-sky">Tenant portfolio</p>
-              <h2 className="mt-1 text-xl font-bold text-navy">Dealership health</h2>
+              <p className="platform-kicker">Tenant portfolio</p>
+              <h2>Dealership health</h2>
             </div>
-            <span className="rounded-full bg-[#eef7dc] px-3 py-1 text-xs font-semibold text-[#457412]">
-              Live status
-            </span>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {list.length ? (
-              list.slice(0, 6).map((d) => (
-                <div className="flex items-center justify-between gap-4 px-6 py-4" key={d._id}>
-                  <div>
-                    <p className="font-semibold text-navy">{d.name}</p>
+            <Link to="/dealers" className="platform-text-link">Manage dealerships <ArrowRight size={14} /></Link>
+          </header>
+          {dealersQuery.isLoading ? (
+            <p className="p-6 text-sm text-slate-500">Loading dealership portfolio…</p>
+          ) : dealersQuery.isError ? (
+            <p className="p-6 text-sm text-red-700">Unable to load dealership health.</p>
+          ) : dealers.length ? (
+            <div className="divide-y divide-slate-100">
+              {dealers.slice(0, 6).map((dealer) => (
+                <div className="platform-tenant-row" key={dealer._id}>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-navy">{dealer.name}</p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {d.code} · {d.subscription?.plan || 'No plan assigned'}
+                      {dealer.code} <span aria-hidden="true">·</span> {dealer.subscription?.plan || 'Starter'} plan
                     </p>
                   </div>
                   <div className="text-right">
-                    <span
-                      className={`badge ${d.active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}
-                    >
-                      {d.active ? d.subscription?.status || 'Active' : 'Suspended'}
+                    <span className={`platform-status ${dealer.active && dealer.onboardingStatus === 'Active' ? 'is-live' : !dealer.active ? 'is-suspended' : 'is-pending'}`}>
+                      {dealer.active ? dealer.onboardingStatus || 'Draft' : 'Suspended'}
                     </span>
-                    <p className="mt-1 text-xs text-slate-500">{d.onboardingStatus}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {dealer.subscription?.maxUsers ?? 0} users <span aria-hidden="true">·</span> {dealer.subscription?.maxVehicles ?? 0} vehicles
+                    </p>
                   </div>
                 </div>
-              ))
-            ) : (
-              <p className="px-6 py-14 text-center text-sm text-slate-500">
-                No dealership tenants are available yet.
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="card p-6">
-          <p className="text-xs font-bold uppercase tracking-[.12em] text-sky">Platform pulse</p>
-          <h2 className="mt-1 text-xl font-bold text-navy">Operational readiness</h2>
-          <div className="mt-7 space-y-6">
-            <div>
-              <div className="flex justify-between text-sm">
-                <span className="font-medium text-navy">Active account health</span>
-                <b className="text-navy">
-                  {active}/{list.length || 0}
-                </b>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-[#32a66c]"
-                  style={{ width: `${list.length ? (active / list.length) * 100 : 0}%` }}
-                />
-              </div>
+              ))}
             </div>
-            <div>
-              <div className="flex justify-between text-sm">
-                <span className="font-medium text-navy">Onboarding complete</span>
-                <b className="text-navy">
-                  {Math.max(list.length - pending, 0)}/{list.length || 0}
-                </b>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-[#2278d4]"
-                  style={{ width: `${list.length ? ((list.length - pending) / list.length) * 100 : 0}%` }}
-                />
-              </div>
+          ) : (
+            <div className="platform-empty-state">
+              <Building2 size={22} />
+              <p>No dealership tenants yet.</p>
+              <Link to="/dealers">Create the first dealership <ArrowRight size={14} /></Link>
             </div>
-            <div className="rounded-xl bg-[#071d36] p-4 text-white">
-              <p className="font-bold">Platform oversight</p>
-              <p className="mt-2 text-xs leading-5 text-slate-200">
-                Provision dealership tenants, review account status and inspect protected platform activity
-                from the navigation.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section className="card mt-6 overflow-hidden">
-        <div className="border-b border-slate-100 px-6 py-5">
-          <p className="text-xs font-bold uppercase tracking-[.12em] text-sky">Protected platform trail</p>
-          <h2 className="mt-1 text-xl font-bold text-navy">Recent administration activity</h2>
-        </div>
-        <div className="divide-y divide-slate-100">
-          {(activity.data || []).slice(0, 5).map((event) => (
-            <div className="flex gap-3 px-6 py-4" key={event._id}>
-              <span className="mt-1.5 h-2.5 w-2.5 rounded-full bg-[#2278d4]" />
-              <div>
-                <p className="text-sm font-semibold text-navy">
-                  {event.action} <span className="font-normal text-slate-500">· {event.entity}</span>
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {event.actorName || 'Platform system'} ·{' '}
-                  {event.createdAt ? new Date(event.createdAt).toLocaleString() : 'Recently'}
-                </p>
-              </div>
-            </div>
-          ))}
-          {!(activity.data || []).length && (
-            <p className="px-6 py-12 text-center text-sm text-slate-500">No platform events recorded yet.</p>
           )}
-        </div>
+        </article>
+
+        <article className="card p-5 md:p-6">
+          <header className="platform-panel-header platform-panel-header-compact">
+            <div>
+              <p className="platform-kicker">Subscription coverage</p>
+              <h2>Plan mix</h2>
+            </div>
+          </header>
+          {dealersQuery.isLoading ? (
+            <p className="py-6 text-sm text-slate-500">Loading subscription coverage…</p>
+          ) : dealersQuery.isError ? (
+            <p className="py-6 text-sm text-red-700">Unable to load subscription coverage.</p>
+          ) : (
+            <div className="platform-plan-list">
+              {plans.map((plan) => {
+                const count = dealers.filter((dealer) => dealer.subscription?.plan === plan).length;
+                const percentage = dealers.length ? Math.round((count / dealers.length) * 100) : 0;
+                return (
+                  <div className="platform-plan-row" key={plan}>
+                    <div className="flex items-center justify-between gap-3">
+                      <span>{plan}</span><strong>{count}</strong>
+                    </div>
+                    <div className="platform-plan-track"><span style={{ width: `${percentage}%` }} /></div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className="platform-admin-summary">
+            <span className="platform-summary-icon"><Users size={18} /></span>
+            <div>
+              <p>Dealer administrators</p>
+              <strong>{adminsQuery.isLoading || adminsQuery.isError ? '—' : `${activatedAdmins} active · ${pendingInvitations} pending`}</strong>
+            </div>
+          </div>
+        </article>
       </section>
     </div>
   );

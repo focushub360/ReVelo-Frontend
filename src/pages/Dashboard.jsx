@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { AlertTriangle, ArrowUpRight, BadgeIndianRupee, CarFront, CheckCircle2, CircleDot, Clock3, MapPin, TrendingUp, UsersRound, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BadgeIndianRupee, CarFront, CheckCircle2, CircleDot, MapPin, TrendingUp, UsersRound, Wrench } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { ParkingDashboard } from '../components/dashboard/ParkingDashboard.jsx';
 import { PlatformDashboard } from '../components/dashboard/PlatformDashboard.jsx';
 import { LifecycleTracker } from '../components/dashboard/LifecycleTracker.jsx';
-import dealerHeroImage from '../assets/revelo-hero-drive-v3.png';
 import '../styles/Dashboard.css';
 
 export function Dashboard({ user }) {
@@ -61,12 +60,12 @@ export function Dashboard({ user }) {
   ];
   return (
     <div className="operations-dashboard dealer-operations-dashboard">
-      <section className="dealer-dashboard-hero" style={{ '--dealer-hero-image': `url("${dealerHeroImage}")` }}>
+      <section className="dealer-dashboard-hero">
         <div className="dealer-hero-copy">
-          <p className="dealer-hero-eyebrow"><span /> DEALERSHIP OPERATIONS <i /> LIVE OVERVIEW</p>
-          <h1>Every vehicle.<br /><span>Every move.</span></h1>
+          <p className="dealer-hero-eyebrow"><span /> DAILY OPERATIONS <i /> LIVE POSITION</p>
+          <h1>Dealership overview</h1>
           <p className="dealer-hero-description">
-            Your live view of stock, service and sales at <strong>{user.dealership?.name || 'your dealership'}.</strong>
+            A practical view of the vehicles, workshop work, and sales activity at <strong>{user.dealership?.name || 'your dealership'}.</strong>
           </p>
           <div className="dealer-hero-meta">
             <span><MapPin size={14} /> Dealership floor</span>
@@ -75,17 +74,9 @@ export function Dashboard({ user }) {
         </div>
         <div className="dealer-hero-score">
           <p className="dealer-hero-score-label">RETAIL READINESS</p>
-          <div className="dealer-readiness-dial" style={{ '--readiness': `${readiness}%` }}>
-            <div className="dealer-readiness-center">
-              <strong>{readiness}<small>%</small></strong>
-              <span>READY TO RETAIL</span>
-            </div>
-          </div>
-          <p className="dealer-hero-score-note">
-            <TrendingUp size={14} /> Fleet health at a glance
-          </p>
+          <strong>{readiness}<small>%</small></strong>
+          <p className="dealer-hero-score-note"><TrendingUp size={14} /> Vehicles cleared for sale</p>
         </div>
-        <div className="dealer-hero-index" aria-hidden="true">RV / 01</div>
       </section>
       {q.isLoading && (
         <div className="card mt-6 p-6 text-sm text-slate-500">Loading your dealership overview…</div>
@@ -303,41 +294,6 @@ export function Dashboard({ user }) {
                 <p className="dealer-commercial-value">₹{Number(d.realisedProfit || 0).toLocaleString('en-IN')}</p>
                 <p className="dealer-commercial-detail">Across closed sales</p>
               </div>
-            </div>
-          </section>
-          <section className="dealer-dashboard-section card dealer-activity-panel mt-5 overflow-hidden">
-            <div className="dealer-panel-heading flex items-start justify-between border-b border-slate-100 px-6 py-5">
-              <div>
-                <p className="dealer-panel-kicker">05 / The daily log</p>
-                <h2 className="mt-1 text-xl font-bold text-navy">Latest operational events</h2>
-              </div>
-              <Link to="/activity" className="dealer-panel-link text-sm font-bold text-sky hover:text-blue-800">
-                Full activity <ArrowUpRight size={15} />
-              </Link>
-            </div>
-            <div className="dealer-activity-list divide-y divide-slate-100">
-              {(d.recentActivity || []).length ? (
-                d.recentActivity.map((event) => (
-                  <div className="dealer-activity-row flex gap-3 px-6 py-4" key={event._id}>
-                    <span className="dealer-activity-icon mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-sky">
-                      <Clock3 size={15} />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-navy">
-                        {event.action} <span className="font-normal text-slate-500">· {event.entity}</span>
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {event.actorName || 'Dealership team'} ·{' '}
-                        {event.createdAt ? new Date(event.createdAt).toLocaleString() : 'Recently'}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="px-6 py-12 text-center text-sm text-slate-500">
-                  Operational activity will appear here as your team works.
-                </p>
-              )}
             </div>
           </section>
         </>

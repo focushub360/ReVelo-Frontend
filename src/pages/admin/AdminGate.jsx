@@ -6,7 +6,6 @@ import reveloLogo from '../../assets/revelo-logo.png';
 import { ICONS, navFor } from '../../app/navigation.js';
 import { AdminManagement } from './AdminManagement.jsx';
 import { AppHeader } from '../../components/layout/AppHeader.jsx';
-import { DashboardFooter } from '../../components/layout/DashboardFooter.jsx';
 
 export function AdminGate() {
   const go = useNavigate();
@@ -62,7 +61,6 @@ export function AdminGate() {
             <span>Workspace</span><span>/</span><span className="text-slate-600">Dealer Admin Accounts</span>
           </div>
           <AdminManagement />
-          <DashboardFooter />
         </main>
       </section>
     </div>

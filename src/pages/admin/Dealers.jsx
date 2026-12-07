@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.js';
-import { PageHero } from '../../components/layout/PageHero.jsx';
 
 export function Dealers() {
   const qc = useQueryClient();
@@ -124,22 +123,23 @@ export function Dealers() {
   const enterpriseCount = dealers.filter((dealer) => dealer.subscription?.plan === 'Enterprise').length;
   return (
     <>
-      <PageHero
-        eyebrow="Platform administration"
-        title="Dealerships"
-        description="Provision secure dealership workspaces, manage subscription capacity, and track onboarding."
-      >
-        <button className="btn-primary" onClick={() => setShow((visible) => !visible)}>
+      <header className="platform-dealers-heading">
+        <div>
+          <p className="platform-kicker">Platform administration</p>
+          <h1>Dealerships</h1>
+          <p>Provision secure dealership workspaces, manage subscription capacity, and track onboarding.</p>
+        </div>
+        <button type="button" className="platform-create-action" onClick={() => setShow((visible) => !visible)}>
           <Plus size={16} />
           {show ? 'Close form' : 'Create dealership'}
         </button>
-      </PageHero>
+      </header>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          ['Total dealerships', dealers.length, '#2278d4'],
-          ['Active tenants', activeCount, '#32a66c'],
-          ['Onboarding', onboardingCount, '#e7a62c'],
-          ['Enterprise plans', enterpriseCount, '#8b5cf6'],
+          ['Total dealerships', dealers.length, 'var(--control-navy)'],
+          ['Active tenants', activeCount, 'var(--control-gold)'],
+          ['Onboarding', onboardingCount, 'var(--control-gold-light)'],
+          ['Enterprise plans', enterpriseCount, 'var(--control-navy-soft)'],
         ].map(([label, value, color]) => (
           <div className="card p-5" key={label}>
             <div className="flex items-center justify-between">
@@ -160,7 +160,7 @@ export function Dealers() {
           }}
         >
           <div className="md:col-span-2 xl:col-span-3">
-            <p className="text-xs font-bold uppercase tracking-[.12em] text-sky">New tenant</p>
+            <p className="platform-kicker">New tenant</p>
             <h2 className="mt-1 text-xl font-bold text-navy">Create dealership workspace</h2>
             <p className="mt-1 text-sm text-slate-500">
               Set up the dealership, subscription limits, and its first administrator.
@@ -231,7 +231,7 @@ export function Dealers() {
           </div>
         </form>
       )}
-      {inviteNotice && <p className="mt-6 rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm text-blue-800">{inviteNotice}</p>}
+      {inviteNotice && <p className="platform-query-success mt-6">{inviteNotice}</p>}
       <section className="card mt-6 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div>
@@ -240,7 +240,7 @@ export function Dealers() {
               Tenant status, subscription plan, and onboarding progress
             </p>
           </div>
-          <span className="rounded-full bg-[#eef7dc] px-3 py-1 text-xs font-semibold text-[#457412]">
+          <span className="platform-count-badge">
             {q.isLoading ? 'Loading…' : `${dealers.length} tenants`}
           </span>
         </div>
@@ -284,7 +284,7 @@ export function Dealers() {
                       </p>
                     </td>
                     <td>
-                      <span className="badge bg-blue-50 text-blue-700">
+                      <span className="platform-status is-plan">
                         {dealer.subscription?.plan || 'Starter'}
                       </span>
                     </td>
@@ -295,13 +295,7 @@ export function Dealers() {
                       </p>
                     </td>
                     <td>
-                      <span
-                        className={`badge ${
-                          dealer.onboardingStatus === 'Active'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
+                      <span className={`platform-status ${dealer.onboardingStatus === 'Active' ? 'is-live' : 'is-pending'}`}>
                         {dealer.onboardingStatus || 'Draft'}
                       </span>
                     </td>
@@ -322,22 +316,10 @@ export function Dealers() {
                           ) return;
                           setStatus.mutate({ id: dealer._id, active });
                         }}
-                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
-                          dealer.active
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-red-50 text-red-700'
-                        }`}
+                        className={`platform-toggle ${dealer.active ? 'is-active' : 'is-inactive'}`}
                       >
-                        <span
-                          className={`relative h-5 w-9 rounded-full transition ${
-                            dealer.active ? 'bg-emerald-500' : 'bg-slate-400'
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${
-                              dealer.active ? 'left-4' : 'left-0.5'
-                            }`}
-                          />
+                        <span className="platform-toggle-track">
+                          <span className="platform-toggle-knob" />
                         </span>
                         {dealer.active ? 'Active' : 'Inactive'}
                       </button>

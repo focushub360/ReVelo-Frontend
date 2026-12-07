@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './styles.css';
 import App from './App.jsx';
 import './styles/titanium.css';
+import './styles/publicRefresh.css';
 
 document.documentElement.dataset.theme = 'light';
 document.documentElement.style.colorScheme = 'light';

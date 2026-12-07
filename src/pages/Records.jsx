@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { display, recordColumns, recordEditing } from './records/recordConfig.js';
@@ -13,6 +13,8 @@ import { VerificationRequestButton } from '../components/records/VerificationReq
 export function Records({ title, endpoint, onAddSpace, canManageVehicles = false, canConfigureParking = false }) {
   const [selectedEnquiryId, setSelectedEnquiryId] = useState('');
   const [enquiryPage, setEnquiryPage] = useState(1);
+  const [tableSearch, setTableSearch] = useState('');
+  const [tableStatus, setTableStatus] = useState('All statuses');
   const q = useQuery({
     queryKey: [endpoint, endpoint === 'enquiries' ? enquiryPage : null],
     queryFn: () =>
@@ -47,6 +49,12 @@ export function Records({ title, endpoint, onAddSpace, canManageVehicles = false
   const active = rows.filter((row) =>
     ['Open', 'Assigned', 'In Progress', 'Occupied', 'Reserved', 'Active'].includes(row.status)
   ).length;
+  const statusOptions = [...new Set(rows.map((row) => row.status || row.lifecycle).filter(Boolean))].sort();
+  const visibleRows = rows.filter((row) => {
+    const recordText = JSON.stringify(row).toLowerCase();
+    const status = row.status || row.lifecycle || '';
+    return recordText.includes(tableSearch.trim().toLowerCase()) && (tableStatus === 'All statuses' || status === tableStatus);
+  });
   if (endpoint === 'parking/slots')
     return (
       <ParkingYardBoard
@@ -107,7 +115,11 @@ export function Records({ title, endpoint, onAddSpace, canManageVehicles = false
                 Live register
               </span>
             </div>
-            <table className="table">
+            <div className="record-table-toolbar">
+              <label className="record-search"><Search size={17}/><input value={tableSearch} onChange={(event) => setTableSearch(event.target.value)} placeholder={`Search ${title.toLowerCase()}`} aria-label={`Search ${title.toLowerCase()}`}/></label>
+              <label className="record-filter"><SlidersHorizontal size={16}/><select value={tableStatus} onChange={(event) => setTableStatus(event.target.value)} aria-label={`Filter ${title.toLowerCase()} by status`}><option>All statuses</option>{statusOptions.map((status) => <option key={status}>{status}</option>)}</select></label>
+            </div>
+            <div className="table-scroll overflow-x-auto"><table className="table">
               <thead>
                 <tr>
                   {columns.map(([, label]) => (
@@ -118,8 +130,8 @@ export function Records({ title, endpoint, onAddSpace, canManageVehicles = false
                 </tr>
               </thead>
               <tbody>
-                {rows.length ? (
-                  rows.map((row, index) => (
+                {visibleRows.length ? (
+                  visibleRows.map((row, index) => (
                     <tr key={row._id || index}>
                       {columns.map(([key]) => (
                         <td key={key}>
@@ -173,15 +185,13 @@ export function Records({ title, endpoint, onAddSpace, canManageVehicles = false
                       colSpan={columns.length + (endpoint === 'enquiries' ? 2 : hasActions ? 1 : 0)}
                       className="py-14 text-center text-slate-500"
                     >
-                      <p className="font-semibold text-navy">No records yet</p>
-                      <p className="mt-1 text-sm">
-                        New authorised records will appear here as workflow activity begins.
-                      </p>
+                      <p className="font-semibold text-navy">{rows.length ? 'No matching records' : 'No records yet'}</p>
+                      <p className="mt-1 text-sm">{rows.length ? 'Try a different search term or status.' : 'New authorised records will appear here as workflow activity begins.'}</p>
                     </td>
                   </tr>
                 )}
               </tbody>
-            </table>
+            </table></div>
             {q.data?.pages > 1 && (
               <p className="border-t px-5 py-3 text-sm text-slate-500">
                 Page {q.data.page} of {q.data.pages} · {q.data.total} records

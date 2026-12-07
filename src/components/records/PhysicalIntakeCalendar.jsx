@@ -61,15 +61,17 @@ function BookingModal({ form, setForm, enquiries, saving, error, close, submit }
 }
 
 function IntakeModal({ appointment, close, refreshed }) {
-  const client = useQueryClient(); const [step, setStep] = useState(1); const [location, setLocation] = useState(null); const [address, setAddress] = useState(''); const [geoError, setGeoError] = useState(''); const [capturing, setCapturing] = useState(false); const [answers, setAnswers] = useState(Object.fromEntries(checks.map(([key]) => [key, null]))); const [data, setData] = useState({ odometer: '', parkingSlot: '', completed: '', duration: '', start: '', end: '', observations: '', notes: '' }); const [intake, setIntake] = useState(null); const [photos, setPhotos] = useState([]); const [rejecting, setRejecting] = useState(false); const [reason, setReason] = useState(''); const [message, setMessage] = useState('');
+  const client = useQueryClient(); const [step, setStep] = useState(1); const [location, setLocation] = useState(null); const [address, setAddress] = useState(''); const [geoError, setGeoError] = useState(''); const [capturing, setCapturing] = useState(false); const [answers, setAnswers] = useState(Object.fromEntries(checks.map(([key]) => [key, null]))); const [data, setData] = useState({ odometer: '', parkingSlot: '', inspectionSlot: '', completed: '', duration: '', start: '', end: '', observations: '', notes: '' }); const [inspectionConfirmed, setInspectionConfirmed] = useState(false); const [intake, setIntake] = useState(null); const [photos, setPhotos] = useState([]); const [rejecting, setRejecting] = useState(false); const [reason, setReason] = useState(''); const [message, setMessage] = useState('');
   const lastGeocoded = useRef(null);
   const slots = useQuery({ queryKey: ['intake-parking-slots'], queryFn: () => api.get('/parking/slots', { params: { limit: 100 } }).then((r) => r.data.items || r.data) });
-  const available = (slots.data || []).filter((slot) => ['Available', 'Reserved'].includes(slot.status) && slot.type === 'parking' && slot.enabled !== false);
+  const plottedSlots = (slots.data || []).filter((slot) => slot.parkingLot && slot.layout?.x != null);
+  const available = plottedSlots.filter((slot) => ['Available', 'Reserved'].includes(slot.status) && slot.type === 'parking' && slot.enabled !== false);
+  const availableInspectionPlots = plottedSlots.filter((slot) => slot.status === 'Available' && slot.type === 'inspection' && slot.enabled !== false);
   const arrivalReady = Object.values(answers).every((value) => typeof value === 'boolean') && location && !capturing && data.odometer !== '' && data.parkingSlot;
   const roadReady = data.completed !== '' && data.duration !== '' && data.start !== '' && data.end !== '' && Number(data.end) >= Number(data.start);
   const complete = useMutation({ mutationFn: () => api.post(`/intake-appointments/${appointment._id}/complete`, { parkingSlot: data.parkingSlot, odometer: Number(data.odometer), physicalChecks: answers, liveLocation: location, roadTest: { completed: data.completed === 'yes', durationMinutes: Number(data.duration), startMileage: Number(data.start), endMileage: Number(data.end), observations: data.observations || undefined }, advisorNotes: data.notes || undefined }), onSuccess: (r) => { setIntake(r.data); refreshed(); } });
   const upload = useMutation({ mutationFn: () => { const body = new FormData(); photos.forEach((item) => body.append('photos', item.file)); body.append('categories', JSON.stringify(photos.map((item) => item.category))); return api.post(`/vehicle-intakes/${intake._id}/photos`, body); } });
-  const handoff = useMutation({ mutationFn: () => api.post(`/vehicle-intakes/${intake._id}/handoff-to-technician`), onSuccess: () => { refreshed(); close(); } });
+  const handoff = useMutation({ mutationFn: () => api.post(`/vehicle-intakes/${intake._id}/handoff-to-technician`, { inspectionSlot: data.inspectionSlot, physicalConfirmation: true }), onSuccess: () => { refreshed(); close(); } });
   const reject = useMutation({ mutationFn: () => api.post(`/vehicle-intakes/${intake._id}/reject`, { reason }), onSuccess: () => { refreshed(); close(); } });
   const lookupAddress = async (point) => {
     if (!navigator.onLine) {
@@ -141,7 +143,40 @@ function IntakeModal({ appointment, close, refreshed }) {
     setCapturing(false);
   };
   const uploadReady = upload.isSuccess && requiredEvidence.every((category) => photos.some((photo) => photo.category === category)); const error = complete.error?.response?.data?.error?.message || upload.error?.response?.data?.error?.message || handoff.error?.response?.data?.error?.message || reject.error?.response?.data?.error?.message;
-  if (intake) return <Modal title="Vehicle evidence and decision" subtitle="Upload required vehicle evidence before handing off. Customer identity documents are excluded." close={close}><Evidence photos={photos} setPhotos={setPhotos} upload={upload}/><div className="mt-6 rounded-xl border border-sky/20 bg-sky/5 p-4"><p className="font-bold text-navy">Next decision</p><p className="mt-1 text-sm text-slate-600">Senior Technician receives only vehicle, parking, physical checks, road-test, evidence, and advisor notes.</p><div className="mt-4 flex flex-wrap gap-3"><button className="btn-primary" disabled={!uploadReady || handoff.isPending} onClick={() => handoff.mutate()}>Proceed to Senior Technician</button><button className="btn-secondary text-red-700" onClick={() => setRejecting(true)}>Reject seller vehicle</button></div>{!uploadReady && <p className="mt-2 text-xs text-amber-800">Upload number plate, odometer, front exterior, and rear exterior photos first.</p>}</div>{rejecting && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4"><p className="font-bold text-red-800">Reject seller vehicle</p><textarea className="field mt-3 min-h-24" value={reason} placeholder="Exact mandatory rejection reason" onChange={(e) => setReason(e.target.value)}/><div className="mt-3 flex gap-2"><button className="btn-secondary" onClick={() => setRejecting(false)}>Cancel</button><button className="btn-primary bg-red-600 hover:bg-red-700" disabled={reason.trim().length < 3 || reject.isPending} onClick={() => reject.mutate()}>Confirm rejection</button></div></div>}{error && <p className="mt-4 text-sm text-red-700">{error}</p>}</Modal>;
+  if (intake) return (
+    <Modal title="Vehicle evidence and decision" subtitle="Upload required vehicle evidence before handing off. Customer identity documents are excluded." close={close}>
+      <Evidence photos={photos} setPhotos={setPhotos} upload={upload}/>
+      <div className="mt-6 rounded-xl border border-sky/20 bg-sky/5 p-4">
+        <p className="font-bold text-navy">Move to technical inspection</p>
+        <p className="mt-1 text-sm text-slate-600">Choose a drawn inspection plot. The handoff records the physical move and releases the current parking plot.</p>
+        <label className="label mt-4 block">
+          Inspection plot
+          <select className="field mt-2" value={data.inspectionSlot} onChange={(event) => { setData({ ...data, inspectionSlot: event.target.value }); setInspectionConfirmed(false); }}>
+            <option value="">Select available inspection plot…</option>
+            {availableInspectionPlots.map((slot) => <option key={slot._id} value={slot._id}>{slot.code} · {slot.layout?.label || slot.type} · {slot.zone}</option>)}
+          </select>
+        </label>
+        {!availableInspectionPlots.length && (
+          <p className="mt-2 text-xs text-amber-800">
+            No available drawn inspection plots. <Link className="font-semibold underline" to="/parking">Open Parking Yard</Link> to configure one.
+          </p>
+        )}
+        <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={inspectionConfirmed} onChange={(event) => setInspectionConfirmed(event.target.checked)} />
+          I confirm the vehicle has physically reached this inspection plot.
+        </label>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button className="btn-primary" disabled={!uploadReady || !data.inspectionSlot || !inspectionConfirmed || handoff.isPending} onClick={() => handoff.mutate()}>
+            {handoff.isPending ? 'Recording move…' : 'Confirm move & proceed to Senior Technician'}
+          </button>
+          <button className="btn-secondary text-red-700" onClick={() => setRejecting(true)}>Reject seller vehicle</button>
+        </div>
+        {!uploadReady && <p className="mt-2 text-xs text-amber-800">Upload number plate, odometer, front exterior, and rear exterior photos first.</p>}
+      </div>
+      {rejecting && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4"><p className="font-bold text-red-800">Reject seller vehicle</p><textarea className="field mt-3 min-h-24" value={reason} placeholder="Exact mandatory rejection reason" onChange={(e) => setReason(e.target.value)}/><div className="mt-3 flex gap-2"><button className="btn-secondary" onClick={() => setRejecting(false)}>Cancel</button><button className="btn-primary bg-red-600 hover:bg-red-700" disabled={reason.trim().length < 3 || reject.isPending} onClick={() => reject.mutate()}>Confirm rejection</button></div></div>}
+      {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
+    </Modal>
+  );
   return (
     <Modal
       title={step === 1 ? 'Step 1 of 2 · Arrival & verification' : 'Step 2 of 2 · Road test & notes'}
@@ -203,10 +238,10 @@ function IntakeModal({ appointment, close, refreshed }) {
               {geoError && <p role="alert" className="mt-2 text-xs text-red-700">{geoError}</p>}
             </div>
             <label className="label md:col-span-2">
-              Released parking slot
+              Arrival parking plot
               <select className="field mt-2" value={data.parkingSlot} onChange={(event) => setData({ ...data, parkingSlot: event.target.value })}>
-                <option value="">Select released parking slot…</option>
-                {available.map((slot) => <option key={slot._id} value={slot._id}>{slot.code} · Parking</option>)}
+                <option value="">Select available drawn parking plot…</option>
+                {available.map((slot) => <option key={slot._id} value={slot._id}>{slot.code} · {slot.layout?.label || 'Parking'} · {slot.zone}</option>)}
               </select>
               <span className="mt-1 block text-xs font-normal text-slate-500">
                 At technician handoff, this slot is released automatically and the vehicle is moved to an available inspection slot.

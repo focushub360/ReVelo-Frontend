@@ -1196,3 +1196,245 @@ body .rv-mobile-quick a:last-child { color: #FFFFFF !important; background: var(
 .app-shell .btn-primary { color: #10243A !important; border-color: var(--control-gold) !important; background: var(--control-gold) !important; }
 .app-shell .btn-primary:hover:not(:disabled) { color: #FFFFFF !important; border-color: #B88328 !important; background: #B88328 !important; }
 
+/* ReVelo approved product palette: intentionally no blue surfaces. */
+.app-shell {
+  --control-navy:#242321;
+  --control-navy-deep:#242321;
+  --control-navy-soft:#3A3834;
+  --control-gold:#D4A72C;
+  --control-gold-light:#E4C463;
+  --control-line:#DED8CC;
+  --control-canvas:#F6F3EC;
+}
+.app-shell > .app-sidebar {
+  background:linear-gradient(160deg,#242321 0%,#302E2A 58%,#3A3834 100%) !important;
+  border-right-color:rgba(255,255,255,.1) !important;
+  box-shadow:12px 0 34px rgba(36,35,33,.14) !important;
+}
+.app-shell .app-sidebar::before { background:linear-gradient(180deg,#E4C463 0%,rgba(212,167,44,.14) 38%,transparent 76%) !important; }
+.app-shell .sidebar-link.nav-active,.app-shell .sidebar-link.nav-active:hover { color:#242321!important; border-color:rgba(212,167,44,.45)!important; background:#D4A72C!important; box-shadow:none!important; }
+.app-shell .sidebar-link.nav-active .sidebar-link-icon { color:#242321!important; border-color:rgba(36,35,33,.18)!important; background:rgba(255,255,255,.22)!important; }
+.app-shell .topbar { border-bottom-color:#D4A72C!important; background:#242321!important; }
+.app-shell .workspace { background:#F6F3EC!important; }
+.app-shell .dealer-dashboard-hero,
+.app-shell .workspace-hero,
+.app-shell .profile-hero,
+.app-shell .operations-dashboard > .workspace-hero {
+  border:1px solid #DED8CC!important;
+  border-top:4px solid #D4A72C!important;
+  background:#FFFEFA!important;
+  box-shadow:none!important;
+}
+.app-shell .dealer-dashboard-hero { color:#292724!important; }
+.app-shell .dealer-dashboard-hero::before,.app-shell .dealer-dashboard-hero::after { display:none!important; }
+.app-shell .dealer-hero-copy h1,.app-shell .dealer-hero-description strong,.app-shell .dealer-hero-score > strong { color:#292724!important; }
+.app-shell .dealer-hero-description,.app-shell .dealer-hero-score-note { color:#756F64!important; }
+.app-shell .dealer-hero-eyebrow,.app-shell .topbar .text-champagne { color:#C98920!important; }
+.app-shell .workspace-hero::after,.app-shell .dashboard-metrics .metric-card::before { background:#D4A72C!important; }
+.app-shell .btn-primary { color:#242321!important; border-color:#D4A72C!important; background:#D4A72C!important; }
+.app-shell .btn-primary:hover:not(:disabled) { color:#242321!important; border-color:#B98C18!important; background:#B98C18!important; }
+
+/* Internal pages should begin with work, not a repeated promotional banner. */
+.app-shell .dealer-dashboard-hero,
+.app-shell .workspace-hero,
+.app-shell .profile-hero,
+.app-shell .parking-dashboard-hero { display:none!important; }
+
+/* Vehicle lifecycle: an operational register, not a blue reporting card. */
+.app-shell .operations-dashboard .oversight-table {
+  overflow:hidden!important;
+  border:1px solid #DED8CC!important;
+  border-radius:2%!important;
+  background:#FFFEFA!important;
+  box-shadow:none!important;
+}
+.app-shell .operations-dashboard .oversight-table-heading {
+  border-bottom:0!important;
+  padding:22px 28px!important;
+  color:#FFFDF7!important;
+  background:#242321!important;
+}
+.app-shell .operations-dashboard .dashboard-section-eyebrow {
+  color:#E4C463!important;
+  font-size:11px!important;
+  letter-spacing:.13em!important;
+}
+.app-shell .operations-dashboard .oversight-table-heading h2 {
+  color:#FFFDF7!important;
+  font-size:22px!important;
+  font-weight:750!important;
+}
+.app-shell .operations-dashboard .oversight-table-heading > span {
+  border-color:rgba(228,196,99,.5)!important;
+  border-radius:999px!important;
+  color:#242321!important;
+  background:#E4C463!important;
+}
+.app-shell .operations-dashboard .oversight-table-toolbar {
+  border-bottom-color:#DED8CC!important;
+  padding:16px 28px!important;
+  background:#F6F3EC!important;
+}
+.app-shell .operations-dashboard .oversight-table .table thead th {
+  color:#5E594F!important;
+  background:#EEE9DF!important;
+}
+.app-shell .operations-dashboard .oversight-table .table tbody td {
+  color:#292724!important;
+  background:#FFFEFA!important;
+}
+.app-shell .operations-dashboard .oversight-table .table tbody tr:hover td {
+  background:#FFF8E8!important;
+}
+.app-shell .operations-dashboard .oversight-table .text-slate-500 {
+  color:#756F64!important;
+}
+
+/* Softer authenticated palette: deep olive replaces the previous charcoal. */
+.app-shell {
+  --control-navy:#46513E;
+  --control-navy-deep:#3D4736;
+  --control-navy-soft:#5A6551;
+  --control-gold:#C79B36;
+  --control-gold-light:#DEC174;
+  --control-line:#D8D5C7;
+  --control-canvas:#F7F4EC;
+}
+.app-shell > .app-sidebar {
+  background:linear-gradient(160deg,#3D4736 0%,#46513E 58%,#5A6551 100%)!important;
+  box-shadow:12px 0 34px rgba(54,65,48,.14)!important;
+}
+.app-shell .app-sidebar::before { background:linear-gradient(180deg,#DEC174 0%,rgba(199,155,54,.14) 38%,transparent 76%)!important; }
+.app-shell .sidebar-link.nav-active,.app-shell .sidebar-link.nav-active:hover { color:#293127!important; border-color:rgba(199,155,54,.45)!important; background:#C79B36!important; }
+.app-shell .sidebar-link.nav-active .sidebar-link-icon { color:#293127!important; border-color:rgba(41,49,39,.18)!important; }
+.app-shell .topbar { border-bottom-color:#C79B36!important; background:#3D4736!important; }
+.app-shell .workspace { background:#F7F4EC!important; }
+.app-shell .btn-primary { color:#293127!important; border-color:#C79B36!important; background:#C79B36!important; }
+.app-shell .btn-primary:hover:not(:disabled) { color:#293127!important; border-color:#AE8022!important; background:#AE8022!important; }
+.app-shell .operations-dashboard .oversight-table-heading { background:#46513E!important; }
+.app-shell .operations-dashboard .oversight-table-heading > span { color:#293127!important; background:#DEC174!important; }
+.app-shell .operations-dashboard .dashboard-section-eyebrow { color:#F0DDA6!important; }
+
+/* Light stone and brass: no navy, charcoal, lime, or heavy dark blocks. */
+.app-shell {
+  --control-navy:#2F302B;
+  --control-navy-deep:#2F302B;
+  --control-navy-soft:#5D5C53;
+  --control-gold:#B8892F;
+  --control-gold-light:#D7B86C;
+  --control-line:#D8D2C4;
+  --control-canvas:#F7F4EC;
+}
+.app-shell > .app-sidebar {
+  color:#2F302B!important;
+  border-right-color:#D8D2C4!important;
+  background:linear-gradient(180deg,#F1EDE3 0%,#E9E3D6 100%)!important;
+  box-shadow:8px 0 24px rgba(63,59,49,.06)!important;
+}
+.app-shell .app-sidebar::before { background:#B8892F!important; opacity:.75; }
+.app-shell .app-sidebar::after { border-color:rgba(184,137,47,.16)!important; box-shadow:0 0 0 22px rgba(184,137,47,.035),0 0 0 46px rgba(184,137,47,.02)!important; }
+.app-shell .sidebar-brand-name,.app-shell .sidebar-profile-copy strong,.app-shell .sidebar-link,.app-shell .sidebar-footer-title { color:#2F302B!important; }
+.app-shell .sidebar-brand-caption,.app-shell .sidebar-profile-copy>span,.app-shell .sidebar-nav-heading,.app-shell .sidebar-footer-subtitle { color:#777468!important; }
+.app-shell .sidebar-brand-spark,.app-shell .sidebar-profile-icon,.app-shell .sidebar-collapse-toggle { color:#9B7124!important; }
+.app-shell .sidebar-profile { border-color:#D8D2C4!important; background:rgba(255,254,250,.58)!important; }
+.app-shell .sidebar-profile-icon { border-color:#D7C795!important; background:#FBF4E1!important; }
+.app-shell .sidebar-link:hover { color:#2F302B!important; background:#E7D9B4!important; }
+.app-shell .sidebar-link:hover .sidebar-link-icon { color:#6F541F!important; border-color:#D7C795!important; background:#FBF4E1!important; }
+.app-shell .sidebar-link.nav-active,.app-shell .sidebar-link.nav-active:hover { color:#2F302B!important; border-color:#D7C795!important; background:#E2C56F!important; }
+.app-shell .sidebar-link.nav-active .sidebar-link-icon { color:#2F302B!important; border-color:rgba(47,48,43,.15)!important; background:rgba(255,255,255,.42)!important; }
+.app-shell .sidebar-footer { border-color:#D8D2C4!important; background:rgba(255,254,250,.45)!important; }
+.app-shell .topbar { color:#2F302B!important; border-bottom-color:#B8892F!important; background:#FFFEFA!important; box-shadow:0 2px 12px rgba(63,59,49,.05)!important; }
+.app-shell .topbar .text-white,.app-shell .topbar .text-navy,.app-shell .topbar .text-muted { color:#2F302B!important; }
+.app-shell .topbar .text-champagne { color:#9B7124!important; }
+.app-shell .topbar .notification-trigger,.app-shell .topbar .bg-slate-50,.app-shell .topbar .bg-white { color:#2F302B!important; border-color:#D8D2C4!important; background:#F7F4EC!important; }
+.app-shell .topbar .bg-champagne { color:#2F302B!important; background:#E2C56F!important; }
+.app-shell .workspace { background:#F7F4EC!important; }
+.app-shell .btn-primary { color:#2F302B!important; border-color:#B8892F!important; background:#E2C56F!important; }
+.app-shell .btn-primary:hover:not(:disabled) { color:#2F302B!important; border-color:#A7761E!important; background:#D8B451!important; }
+.app-shell .operations-dashboard .oversight-table-heading { color:#2F302B!important; background:#EDE4CD!important; }
+.app-shell .operations-dashboard .oversight-table-heading h2 { color:#2F302B!important; }
+.app-shell .operations-dashboard .oversight-table-heading > span { color:#2F302B!important; border-color:#C8A957!important; background:#FFFEFA!important; }
+.app-shell .operations-dashboard .dashboard-section-eyebrow { color:#8B6721!important; }
+
+/* Balanced stone and espresso contrast: clear hierarchy without blue, charcoal, lime, or olive. */
+.app-shell {
+  --control-navy:#5b4632;
+  --control-navy-deep:#4c3929;
+  --control-navy-soft:#80634a;
+  --control-gold:#b8892f;
+  --control-gold-light:#e4c875;
+  --control-line:#d3c5b1;
+  --control-canvas:#f7f3eb;
+}
+.app-shell > .app-sidebar {
+  color:#302820!important;
+  border-right-color:#c9b89e!important;
+  background:linear-gradient(180deg,#eee6d8 0%,#e4dac8 100%)!important;
+  box-shadow:8px 0 22px rgba(76,57,41,.1)!important;
+}
+.app-shell .sidebar-brand { border-bottom-color:#d3c5b1!important; }
+.app-shell .sidebar-brand-name,.app-shell .sidebar-link { color:#302820!important; }
+.app-shell .sidebar-brand-caption,.app-shell .sidebar-nav-heading { color:#725f4d!important; }
+.app-shell .sidebar-link-icon {
+  color:#735e42!important;
+  border-color:#d4c6b2!important;
+  background:rgba(255,253,248,.45)!important;
+}
+.app-shell .sidebar-link:hover { color:#302820!important; background:#e0d3bc!important; }
+.app-shell .sidebar-link.nav-active,.app-shell .sidebar-link.nav-active:hover {
+  color:#2d251e!important;
+  border-color:#b8892f!important;
+  background:#d9b85d!important;
+  box-shadow:inset 3px 0 0 #5b4632!important;
+}
+.app-shell .sidebar-link.nav-active .sidebar-link-icon {
+  color:#4c3929!important;
+  border-color:rgba(91,70,50,.42)!important;
+  background:rgba(255,250,234,.44)!important;
+}
+.app-shell .topbar {
+  color:#fff9ef!important;
+  border-bottom-color:#d8b151!important;
+  background:#5b4632!important;
+  box-shadow:0 3px 18px rgba(76,57,41,.2)!important;
+}
+.app-shell .topbar .text-white,.app-shell .topbar .text-navy,.app-shell .topbar .text-muted { color:#fff9ef!important; }
+.app-shell .topbar .text-champagne,.app-shell .topbar .tracking-\[0\.18em\] { color:#f2d28a!important; }
+.app-shell .topbar .notification-trigger,.app-shell .topbar .bg-slate-50,.app-shell .topbar .bg-white,.app-shell .topbar button,.app-shell .topbar .topbar-profile {
+  color:#fff9ef!important;
+  border-color:rgba(255,249,239,.34)!important;
+  background:rgba(255,249,239,.09)!important;
+}
+.app-shell .workspace { background:#f7f3eb!important; }
+.app-shell .operations-dashboard .oversight-table {
+  border-color:#d3c5b1!important;
+  background:#fffdf8!important;
+  box-shadow:0 12px 28px rgba(76,57,41,.08)!important;
+}
+.app-shell .operations-dashboard .oversight-table-heading {
+  color:#fff9ef!important;
+  border-bottom-color:#4c3929!important;
+  background:#6a5138!important;
+}
+.app-shell .operations-dashboard .oversight-table-heading h2 { color:#fff9ef!important; }
+.app-shell .operations-dashboard .oversight-table-heading > span { color:#e8cc87!important; }
+.app-shell .operations-dashboard .oversight-table-toolbar { border-bottom-color:#ded1bd!important; background:#f5eee1!important; }
+.app-shell .operations-dashboard thead { background:#eee3d0!important; }
+
+/* Workspace responsiveness: preserve readable content and accessible controls on smaller screens. */
+@media (max-width: 767px) {
+  .app-shell .workspace { padding: 1rem !important; }
+  .app-shell .topbar { min-height: 64px; }
+  .app-shell .topbar > * { min-width: 0; }
+  .app-shell .topbar .topbar-profile { max-width: 180px; }
+  .app-shell .card { border-radius: 6px !important; }
+  .app-shell .table { min-width: 680px; }
+  .app-shell .operations-dashboard .oversight-table-heading,
+  .app-shell .operations-dashboard .oversight-table-toolbar { padding-left: 1rem !important; padding-right: 1rem !important; }
+  .app-shell .operations-dashboard .oversight-table-toolbar { display: grid; grid-template-columns: 1fr; gap: .75rem; }
+  .app-shell .operations-dashboard .record-search,
+  .app-shell .operations-dashboard .record-filter { width: 100%; }
+  .app-shell .page-hero { padding: 1.25rem !important; }
+  .app-shell .page-hero h1 { font-size: 1.8rem !important; }
+}
+

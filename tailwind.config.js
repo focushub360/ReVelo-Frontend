@@ -8,7 +8,7 @@ export default {
   content: [join(root, 'index.html'), join(root, 'src/**/*.{js,jsx}')],
   theme: {
     extend: {
-      colors: { navy: '#0B3B60', 'navy-soft': '#15567F', canvas: '#F6F9FC', surface: '#FFFFFF', ink: '#0B3B60', muted: '#6E8EA5', line: '#D9E8F2', champagne: '#2D9CDB', success: '#2D9CDB', warning: '#7CC4EC', danger: '#15567F', sky: '#2D9CDB', steel: '#15567F', teal: '#2D9CDB' },
+      colors: { navy: '#242321', 'navy-soft': '#3A3834', canvas: '#F6F3EC', surface: '#FFFEFA', ink: '#292724', muted: '#756F64', line: '#DED8CC', champagne: '#D4A72C', success: '#2F7D57', warning: '#C98920', danger: '#C94A45', sky: '#D4A72C', steel: '#3A3834', teal: '#2F7D57' },
       fontFamily: { sans: ['Manrope', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
       boxShadow: { panel: '0 1px 2px rgba(23, 43, 77, .04), 0 12px 32px rgba(23, 43, 77, .06)', float: '0 18px 45px rgba(23, 43, 77, .14)' },
     },

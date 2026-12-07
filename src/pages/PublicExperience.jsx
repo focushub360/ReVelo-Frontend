@@ -29,7 +29,6 @@ import { api } from '../lib/api.js';
 import logo from '../assets/revelo-logo.png';
 import heroCar from '../assets/revelo-hero-car-v2.png';
 import blueHero from '../assets/revelo-blue-hero.png';
-import landingHeroVideo from '../assets/revelo-landing-hero.mp4';
 import sellHandover from '../assets/revelo-sell-handover-v1.png';
 import { CarTransition } from '../components/CarTransition.jsx';
 import { SellJourney } from '../components/SellJourney.jsx';
@@ -59,25 +58,30 @@ function Hero({ start }) {
   };
   return (
     <section className="rv-hero rv-hero-full rv-home-hero">
-      <video className="rv-home-hero-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
-        <source src={landingHeroVideo} type="video/mp4" />
-      </video>
       <div className="rv-container rv-home-hero-inner">
         <div className="rv-home-hero-copy">
-          <p className="rv-home-eyebrow"><span /> THE REVELO EXPERIENCE <i /> BUY · SELL · DRIVE</p>
-          <h1>Find your next car.<br /><em>Make the right move.</em></h1>
+          <p className="rv-home-eyebrow"><span /> PRE-OWNED CARS, MADE CLEAR</p>
+          <h1>Choose your next car<br /><em>with confidence.</em></h1>
           <p className="rv-lead">
-            A more considered way to buy and sell pre-owned cars—connected from first search to handover.
+            Browse available vehicles or start a straightforward selling enquiry. ReVelo keeps the next step clear.
           </p>
           <div className="rv-hero-actions">
             <TransitionLink className="rv-primary" destination="buy" to="/cars" start={start}>
-              Explore cars <ArrowRight size={17} />
+              Browse available cars
             </TransitionLink>
             <TransitionLink className="rv-secondary" destination="sell" to="/sell-your-car" start={start}>
-              Sell your car <ArrowRight size={17} />
+              Sell your car
             </TransitionLink>
           </div>
         </div>
+        <aside className="rv-home-assurance" aria-label="What ReVelo helps you do">
+          <p>One practical place to start</p>
+          <ul>
+            <li>Search dealer-listed cars</li>
+            <li>Submit your vehicle details</li>
+            <li>Track your authorised journey</li>
+          </ul>
+        </aside>
         <form className="rv-hero-search rv-home-search" onSubmit={submit}>
           <label className="rv-home-search-query">
             <Search size={18} />
@@ -117,22 +121,9 @@ function Hero({ start }) {
             <option>Automatic</option>
             <option>Manual</option>
           </select>
-          <button type="submit"><Search size={16} /> Find a car</button>
+          <button type="submit"><Search size={16} /> Search cars</button>
         </form>
       </div>
-      <nav className="rv-landing-nav" aria-label="Explore ReVelo">
-        {[
-          ['/', 'Home', House],
-          ['/cars', 'Buy cars', CarFront],
-          ['/sell-your-car', 'Sell your car', HandCoins],
-          ['/become-a-dealer', 'Become a dealer', Building2],
-        ].map(([to, label, Icon]) => (
-          <NavLink key={to} to={to} end={to === '/'} className="rv-landing-nav-link" title={label}>
-            <span className="rv-landing-nav-icon" aria-hidden="true"><Icon size={20} /></span>
-            <strong className="rv-landing-nav-title">{label}</strong>
-          </NavLink>
-        ))}
-      </nav>
     </section>
   );
 }
@@ -190,7 +181,7 @@ function Featured() { const q = useQuery({ queryKey: ['landing-featured'], query
 function HowItWorks() { const steps = [['01','Explore','Find your ideal car.',CarFront],['02','Connect','Speak with the dealer.',CalendarCheck],['03','Inspect','Review the available vehicle details.',CheckCircle2],['04','Purchase','Proceed with the sale.',CarFront],['05','Drive Away','Complete your journey.',CheckCircle2]]; return <section id="how-it-works" className="rv-section rv-works"><div className="rv-container"><div className="rv-heading"><h2>How ReVelo Works</h2><p>Explore → Connect → Inspect → Purchase → Drive Away.</p></div><div className="rv-design-process rv-design-process-five">{steps.map(([number,title,text,Icon], index)=><article key={number}><span className="rv-process-icon"><Icon/></span><div><b>{number}. {title}</b><p>{text}</p></div>{index < 4 && <ArrowRight className="rv-process-arrow"/>}</article>)}</div></div></section>; }
 function Value() { const cards = [['Structured Vehicle Inspection','Vehicle condition is evaluated through the applicable inspection workflow.'],['Transparent Process','Relevant enquiry and transaction progress can be tracked.'],['Organized Vehicle Management','Vehicles move through a managed acquisition and preparation process.'],['Connected Customer Experience','Buyers and sellers can access their own authorized activities.']]; return <section className="rv-section rv-value"><div className="rv-container rv-value-grid"><div><p className="rv-eyebrow">Built around a connected lifecycle</p><h2>A Better Way to Buy and Sell Pre-Owned Cars</h2><p>ReVelo connects vehicle acquisition, inspection, refurbishment, and resale through a structured vehicle lifecycle.</p></div><div className="rv-benefit-grid">{cards.map(([title, text], i) => <article key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}</div></div></section>; }
 function Closing({ start }) { return <section className="rv-closing"><div className="rv-container"><div><p className="rv-eyebrow">Your journey starts here</p><h2>Ready for Your Next Move?</h2><p>Whether you’re looking for your next car or preparing to sell your current one, start with ReVelo.</p></div><div><TransitionLink className="rv-primary" destination="buy" to="/cars" start={start}>Explore Cars<ArrowRight size={18}/></TransitionLink><TransitionLink className="rv-ghost" destination="sell" to="/sell-your-car" start={start}>Sell Your Car<ArrowRight size={18}/></TransitionLink></div></div></section>; }
-export function Landing() { const go = useNavigate(); const [transition, setTransition] = useState(null); const locked = useRef(false); const start = (destination, path) => { if (locked.current) return; locked.current = true; setTransition({ destination, path }); }; const complete = () => { const path = transition?.path; setTransition(null); locked.current = false; if (path) go(path); }; return <PublicLayout className="rv-landing-page"><main><Hero start={start}/><QuickDiscovery/><Featured/><Value/><JourneyShowcase start={start}/><HowItWorks/><Closing start={start}/>{transition && <CarTransition destination={transition.destination} onComplete={complete}/>}</main></PublicLayout>; }
+export function Landing() { const go = useNavigate(); const [transition, setTransition] = useState(null); const locked = useRef(false); const start = (destination, path) => { if (locked.current) return; locked.current = true; setTransition({ destination, path }); }; const complete = () => { const path = transition?.path; setTransition(null); locked.current = false; if (path) go(path); }; return <PublicLayout className="rv-landing-page"><main><Hero start={start}/><QuickDiscovery/><Featured/><JourneyShowcase start={start}/><HowItWorks/><Closing start={start}/>{transition && <CarTransition destination={transition.destination} onComplete={complete}/>}</main></PublicLayout>; }
 
 export function Cars() {
   const location = useLocation();
