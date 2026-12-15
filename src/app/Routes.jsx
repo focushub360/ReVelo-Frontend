@@ -6,7 +6,7 @@ import PublicHome from '../components/PublicHome.jsx';
 import { Login } from '../pages/Login.jsx';
 import PublicVehicleCatalog from '../pages/PublicVehicleCatalog.jsx';
 import { Shell } from './Shell.jsx';
-import { Cars, CarDetail, DealerApplication, Landing } from '../pages/PublicExperience.jsx';
+import { Cars, CarDetail, DealerApplication } from '../pages/PublicExperience.jsx';
 import { AccountPortal } from '../pages/AccountPortal.jsx';
 import { ScrollToTop } from './ScrollToTop.jsx';
 
@@ -42,7 +42,7 @@ export default function App() {
     <>
       <ScrollToTop />
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<Login />} />
         <Route path="/cars" element={<Cars />} />
         <Route path="/cars/:listingId" element={<CarDetail />} />
         <Route path="/home" element={<PublicHome />} />

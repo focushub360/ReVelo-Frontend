@@ -5,10 +5,13 @@ import { Plus, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { DocumentUploadForm } from '../components/records/DocumentUploadForm.jsx';
+import { OperationalListFilters } from '../components/ui/OperationalListFilters.jsx';
 
 export function DocumentRegister({ canUploadDocuments }) {
   const [selectedVehicleId, setSelectedVehicleId] = useState('');
   const [uploadVehicleId, setUploadVehicleId] = useState('');
+  const [search, setSearch] = useState('');
+  const [complianceFilter, setComplianceFilter] = useState('All compliance statuses');
   const vehicles = useQuery({
     queryKey: ['document-register-vehicles'],
     queryFn: () => api.get('/vehicles', { params: { limit: 100 } }).then((response) => response.data),
@@ -35,6 +38,16 @@ export function DocumentRegister({ canUploadDocuments }) {
   const selectedVehicle = vehicleRows.find((vehicle) => vehicle._id === selectedVehicleId);
   const uploadVehicle = vehicleRows.find((vehicle) => vehicle._id === uploadVehicleId);
   const selectedDocuments = docsByVehicle[selectedVehicleId] || [];
+  const complianceStatus = (vehicle) => {
+    const submitted = new Set((docsByVehicle[vehicle._id] || []).map((document) => document.category));
+    return (requirements.data || []).every((requirement) => submitted.has(requirement.category))
+      ? 'Complete'
+      : 'Pending documents';
+  };
+  const visibleVehicles = vehicleRows.filter((vehicle) =>
+    JSON.stringify({ vehicle, documents: docsByVehicle[vehicle._id] || [] }).toLowerCase().includes(search.trim().toLowerCase()) &&
+    (complianceFilter === 'All compliance statuses' || complianceStatus(vehicle) === complianceFilter)
+  );
   const submittedCategories = new Set(selectedDocuments.map((document) => document.category));
   const pendingCategories = (requirements.data || []).filter(
     (requirement) => !submittedCategories.has(requirement.category)
@@ -68,6 +81,12 @@ export function DocumentRegister({ canUploadDocuments }) {
               Select a vehicle row to view submitted documents and outstanding requirements.
             </p>
           </div>
+          <OperationalListFilters
+            search={search}
+            onSearch={setSearch}
+            filters={[{ label: 'Filter vehicles by document status', value: complianceFilter, defaultValue: 'All compliance statuses', options: ['Complete', 'Pending documents'], onChange: setComplianceFilter }]}
+            onClear={() => { setSearch(''); setComplianceFilter('All compliance statuses'); }}
+          />
           <div className="overflow-x-auto">
             <table className="table">
               <thead>
@@ -80,8 +99,8 @@ export function DocumentRegister({ canUploadDocuments }) {
                 </tr>
               </thead>
               <tbody>
-                {vehicleRows.length ? (
-                  vehicleRows.map((vehicle) => {
+                {visibleVehicles.length ? (
+                  visibleVehicles.map((vehicle) => {
                     const vehicleDocuments = docsByVehicle[vehicle._id] || [];
                     const submitted = new Set(vehicleDocuments.map((document) => document.category));
                     const pendingCount = (requirements.data || []).filter(
@@ -110,7 +129,7 @@ export function DocumentRegister({ canUploadDocuments }) {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              className="btn-secondary px-3 py-1.5 text-xs"
+                              className="btn-primary px-3 py-1.5 text-xs"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 setSelectedVehicleId(vehicle._id);
@@ -139,7 +158,7 @@ export function DocumentRegister({ canUploadDocuments }) {
                 ) : (
                   <tr>
                     <td colSpan={5} className="py-14 text-center text-slate-500">
-                      No vehicles are registered in this dealership.
+                      {vehicleRows.length ? 'No vehicles match your search and filters.' : 'No vehicles are registered in this dealership.'}
                     </td>
                   </tr>
                 )}
@@ -203,8 +222,6 @@ export function DocumentRegister({ canUploadDocuments }) {
                         <a
                           className="btn-secondary px-3 py-1.5 text-xs"
                           href={fileLink(document)}
-                          target="_blank"
-                          rel="noopener noreferrer"
                         >
                           View certificate
                         </a>

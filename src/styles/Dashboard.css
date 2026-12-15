@@ -1989,3 +1989,116 @@
   .dealer-dashboard-hero { min-height:0; grid-template-columns:1fr; gap:20px; padding:25px 20px; }
   .dealer-hero-score { min-height:0; border-top:1px solid #ded8cc; border-left:0; padding:17px 0 0; }
 }
+
+.dealer-operations-dashboard {
+  max-width: 1680px;
+  margin: 0 auto;
+}
+
+.dealer-operations-dashboard .dealer-dashboard-hero {
+  display: grid !important;
+  min-height: 176px;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: 30px;
+  border-radius: 18px;
+  padding: 24px clamp(20px, 3vw, 34px);
+}
+
+.dealer-operations-dashboard .dealer-hero-copy h1 {
+  margin: 9px 0 7px;
+  font-size: clamp(1.7rem, 3vw, 2.45rem);
+  letter-spacing: -0.045em;
+}
+
+.dealer-operations-dashboard .dealer-hero-description {
+  max-width: 620px;
+  font-size: 0.84rem;
+}
+
+.dealer-operations-dashboard .dealer-hero-meta {
+  gap: 18px;
+  margin-top: 13px;
+}
+
+.dealer-operations-dashboard .dealer-hero-score {
+  min-height: 112px;
+  align-content: center;
+  gap: 10px;
+  border-left: 1px solid #ded8cc;
+  padding: 8px 0 8px 24px;
+}
+
+.dealer-readiness-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dealer-readiness-heading .dealer-hero-score-label {
+  margin: 0;
+  color: #756f64;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.dealer-readiness-heading strong {
+  color: #292724;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.dealer-readiness-heading strong small {
+  margin-left: 2px;
+  color: #c98920;
+  font-size: 0.9rem;
+}
+
+.dealer-readiness-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ebe5da;
+}
+
+.dealer-readiness-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c98920, #e1bb57);
+  transition: width 250ms ease;
+}
+
+.dealer-operations-dashboard .dealer-hero-score-note {
+  margin: 0;
+  color: #756f64;
+  font-size: 0.7rem;
+}
+
+.dealer-operations-dashboard .dashboard-metrics .metric-card {
+  min-height: 132px;
+  border-radius: 14px;
+}
+
+.dealer-operations-dashboard .dealer-dashboard-panel,
+.dealer-operations-dashboard .chart-card,
+.dealer-operations-dashboard .dealer-commercial-card {
+  border-radius: 16px;
+}
+
+@media (max-width: 640px) {
+  .dealer-operations-dashboard .dealer-dashboard-hero {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .dealer-operations-dashboard .dealer-hero-score {
+    min-height: 0;
+    border-top: 1px solid #ded8cc;
+    border-left: 0;
+    padding: 16px 0 0;
+  }
+}

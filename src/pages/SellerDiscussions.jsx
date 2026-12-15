@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, CheckCircle2, ClipboardCheck, MessageSquare, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { PageHero } from '../components/layout/PageHero.jsx';
+import { OperationalListFilters } from '../components/ui/OperationalListFilters.jsx';
 
 const MEETING_KINDS = ['Price Discussion', 'Document Collection', 'Purchase Discussion'];
 const blankSchedule = { kind: 'Price Discussion', scheduledAt: '', location: '', agenda: '' };
@@ -13,16 +14,25 @@ export function SellerDiscussions() {
   const client = useQueryClient();
   const [scheduleCase, setScheduleCase] = useState(null);
   const [recordCase, setRecordCase] = useState(null);
+  const [search, setSearch] = useState('');
+  const [outcomeFilter, setOutcomeFilter] = useState('All outcomes');
   const cases = useQuery({ queryKey: ['seller-discussions'], queryFn: () => api.get('/seller-discussions').then((r) => r.data), retry: false });
   const refresh = () => client.invalidateQueries({ queryKey: ['seller-discussions'] });
+  const rows = cases.data || [];
+  const outcomeOptions = [...new Set(rows.map((item) => item.sellerOutcome || 'Open').filter(Boolean))].sort();
+  const visibleRows = rows.filter((item) =>
+    JSON.stringify(item).toLowerCase().includes(search.trim().toLowerCase()) &&
+    (outcomeFilter === 'All outcomes' || (item.sellerOutcome || 'Open') === outcomeFilter)
+  );
   return <div className="manager-discussions space-y-6">
     <PageHero eyebrow="Manager seller workflow" title="Seller Discussions" description="Plan up to three seller meetings, record every offer clearly, collect purchase documents, and close the case only when the seller decision is final.">
-      <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-right"><p className="text-xs text-slate-200">Active seller cases</p><p className="text-2xl font-bold">{cases.data?.filter((item) => !['Accepted', 'Closed', 'Declined'].includes(item.sellerOutcome)).length || 0}</p></div>
+      <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-right"><p className="text-xs text-slate-200">Active seller cases</p><p className="text-2xl font-bold">{rows.filter((item) => !['Accepted', 'Closed', 'Declined'].includes(item.sellerOutcome)).length}</p></div>
     </PageHero>
     <section className="card overflow-hidden">
       <div className="discussion-list-header"><div><p className="section-kicker">Seller acquisition pipeline</p><h2>Discussion schedule and history</h2><p>A clear three-step trail from valuation through documents to the final purchase conversation.</p></div><div className="discussion-key"><span><i className="done"/> Completed</span><span><i className="planned"/> Scheduled</span><span><i className="pending"/> Waiting</span></div></div>
-      {cases.isLoading ? <p className="p-8 text-slate-500">Loading seller cases…</p> : <div className="overflow-x-auto"><table className="table seller-case-table min-w-[1080px]"><thead><tr><th>Seller and vehicle</th><th>Case stage</th><th>Three-step meeting trail</th><th>Next action</th><th>Outcome</th><th className="text-right">Manage</th></tr></thead><tbody>
-        {cases.data?.length ? cases.data.map((item) => <CaseRow key={item._id} item={item} schedule={() => setScheduleCase(item)} record={() => setRecordCase(item)} />) : <tr><td colSpan="6" className="p-10 text-center text-slate-500">No technical cases are ready for seller discussion yet.</td></tr>}
+      <OperationalListFilters search={search} onSearch={setSearch} filters={[{ label: 'Filter seller discussions by outcome', value: outcomeFilter, defaultValue: 'All outcomes', options: outcomeOptions, onChange: setOutcomeFilter }]} onClear={() => { setSearch(''); setOutcomeFilter('All outcomes'); }} />
+      {cases.isLoading ? <p className="p-8 text-slate-500">Loading seller cases…</p> : cases.isError ? <p role="alert" className="p-8 text-red-700">{cases.error?.response?.data?.error?.message || 'Unable to load seller cases.'}</p> : <div className="overflow-x-auto"><table className="table seller-case-table min-w-[1080px]"><thead><tr><th>Seller and vehicle</th><th>Case stage</th><th>Three-step meeting trail</th><th>Next action</th><th>Outcome</th><th className="text-right">Manage</th></tr></thead><tbody>
+        {visibleRows.length ? visibleRows.map((item) => <CaseRow key={item._id} item={item} schedule={() => setScheduleCase(item)} record={() => setRecordCase(item)} />) : <tr><td colSpan="6" className="p-10 text-center text-slate-500">{rows.length ? 'No seller discussions match your search and filters.' : 'No technical cases are ready for seller discussion yet.'}</td></tr>}
       </tbody></table></div>}
     </section>
     {scheduleCase && <ScheduleModal item={scheduleCase} close={() => setScheduleCase(null)} saved={() => { setScheduleCase(null); refresh(); }} />}

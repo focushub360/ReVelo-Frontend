@@ -21,6 +21,7 @@ export const ICONS = {
   Inventory: CarFront,
   Documents: FileText,
   Offers: FileText,
+  Sales: FileText,
   Acquisitions: CircleDot,
 };
 
@@ -42,10 +43,13 @@ export const navFor = (user) => {
       ['enquiries', 'Enquiries'],
       ['vehicles', 'Vehicle Master'],
       ['documents', 'Document Verification'],
+      ['inspection-reviews', 'Senior Technician Approvals'],
       ['acquisitions', 'Acquisitions'],
       ['work-orders', 'Refurbishment'],
+      ['completed-handovers', 'Completed Handovers'],
+      ['pricing-listing', 'Pricing & Listing'],
       ['parking', 'Parking & Yard'],
-      ['offers', 'Offers'],
+      ['sales', 'Sales'],
       ['employees', 'Team Management'],
       ['activity', 'Activity Logs'],
       ['profile', 'My Profile'],
@@ -56,6 +60,7 @@ export const navFor = (user) => {
       ['enquiries', 'Seller Enquiries'],
       ['documents', 'Document Verification'],
       ['inspections', 'Physical Intake'],
+      ['parking', 'Parking & Yard'],
       ['activity', 'My Activity'],
       ['profile', 'My Profile'],
     ];
@@ -65,9 +70,11 @@ export const navFor = (user) => {
       ['seller-discussions', 'Seller Discussions'],
       ['acquisitions', 'Purchase Decisions'],
       ['vehicles', 'Inventory'],
+      ['inspection-reviews', 'Senior Technician Approvals'],
       ['work-orders', 'Refurbishment Progress'],
       ['completed-handovers', 'Completed Handovers'],
       ['pricing-listing', 'Pricing & Listing'],
+      ['sales', 'Sales'],
       ['activity', 'Activity Logs'],
       ['profile', 'My Profile'],
     ];
@@ -75,7 +82,6 @@ export const navFor = (user) => {
     return [
       ['dashboard', 'My Dashboard'],
       ['inspections', 'Inspection Queue'],
-      ['work-orders', 'Refurbishment Work'],
       ['activity', 'My Activity'],
       ['profile', 'My Profile'],
     ];

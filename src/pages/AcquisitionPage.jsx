@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { PageHero } from '../components/layout/PageHero.jsx';
+import { OperationalListFilters } from '../components/ui/OperationalListFilters.jsx';
 
 export function AcquisitionPage({ managerMode = false }) {
   const qc = useQueryClient();
@@ -13,6 +14,8 @@ export function AcquisitionPage({ managerMode = false }) {
   const [editing, setEditing] = useState(null);
   const [editError, setEditError] = useState('');
   const [workflowError, setWorkflowError] = useState('');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All statuses');
   const [form, setForm] = useState({
     vehicle: '',
     proposedPrice: '',
@@ -117,6 +120,11 @@ export function AcquisitionPage({ managerMode = false }) {
   // Purchase Decisions begins only after the manager records that the seller
   // accepted the final offer in Seller Discussions.
   const rows = managerMode ? allRows.filter((item) => ['Offer Accepted', 'Purchase Pending', 'Purchased'].includes(item.status)) : allRows;
+  const statusOptions = [...new Set(rows.map((item) => item.status).filter(Boolean))].sort();
+  const visibleRows = rows.filter((item) =>
+    JSON.stringify(item).toLowerCase().includes(search.trim().toLowerCase()) &&
+    (statusFilter === 'All statuses' || item.status === statusFilter)
+  );
   const acquiredVehicleIds = new Set(rows.map((item) => item.vehicle?._id || item.vehicle));
   const availableVehicles = (vehicles.data?.items || []).filter(
     (vehicle) => !acquiredVehicleIds.has(vehicle._id)
@@ -132,12 +140,7 @@ export function AcquisitionPage({ managerMode = false }) {
         eyebrow={managerMode ? 'Manager decision workspace' : 'Vehicle acquisition'}
         title={managerMode ? 'Purchase Decisions' : 'Acquisitions'}
         description={managerMode ? 'Review the complete seller case, agree a buy price, record payment, then release purchased vehicles to refurbishment. Final selling price is set later in Pricing & Listing after final quality control.' : 'Create valuations, review seller offers, and record purchases before sending vehicles to refurbishment.'}
-      >
-        {!managerMode && <button className="btn-primary" onClick={() => setAdding((value) => !value)}>
-          <Plus size={16} />
-          New acquisition
-        </button>}
-      </PageHero>
+      />
       {adding && (
         <form
           className="card mt-6 grid gap-4 p-6 md:grid-cols-2"
@@ -215,24 +218,36 @@ export function AcquisitionPage({ managerMode = false }) {
         </form>
       )}
       <section className="card mt-6 overflow-hidden">
-        <div className="border-b border-slate-100 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-5">
+          <div>
           <h2 className="text-lg font-bold text-navy">{managerMode ? 'Approved purchase register' : 'Acquisition register'}</h2>
           <p className="mt-1 text-sm text-slate-500">
             {managerMode ? rows.length : acquisitions.data?.total ?? rows.length} vehicle{(managerMode ? rows.length : acquisitions.data?.total ?? rows.length) === 1 ? '' : 's'} {managerMode ? 'accepted by the seller and ready for purchase processing' : 'in the acquisition workflow'}
           </p>
+          </div>
+          {!managerMode && <button className="btn-primary" onClick={() => setAdding((value) => !value)}>
+            <Plus size={16} />
+            New acquisition
+          </button>}
         </div>
         {workflowError && (
           <p className="border-b border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700">
             {workflowError}
           </p>
         )}
+        <OperationalListFilters
+          search={search}
+          onSearch={setSearch}
+          filters={[{ label: 'Filter acquisitions by status', value: statusFilter, defaultValue: 'All statuses', options: statusOptions, onChange: setStatusFilter }]}
+          onClear={() => { setSearch(''); setStatusFilter('All statuses'); }}
+        />
         {acquisitions.isLoading ? (
           <p className="p-6 text-sm text-slate-500">Loading acquisitions…</p>
         ) : acquisitions.isError ? (
           <p className="p-6 text-sm text-red-700">
             {errorMessage(acquisitions.error, 'Unable to load acquisitions.')}
           </p>
-        ) : rows.length ? (
+        ) : visibleRows.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -245,7 +260,7 @@ export function AcquisitionPage({ managerMode = false }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.map((item) => (
+                {visibleRows.map((item) => (
                   <tr key={item._id}>
                     <td className="px-5 py-4 font-semibold text-navy">
                       {item.vehicle?.registration || item.vehicle?.vehicleCode || 'Vehicle'}
@@ -318,7 +333,7 @@ export function AcquisitionPage({ managerMode = false }) {
           </div>
         ) : (
           <p className="p-8 text-center text-sm text-slate-500">
-            No acquisitions yet. Create a valuation to begin the purchase workflow.
+            {rows.length ? 'No acquisitions match your search and filters.' : 'No acquisitions yet. Create a valuation to begin the purchase workflow.'}
           </p>
         )}
       </section>
@@ -562,14 +577,13 @@ export function AcquisitionPage({ managerMode = false }) {
                               return;
                             }
                             setWorkflowError('');
-                            uploadPaymentProof.mutateAsync({ id: current._id, file }).then(({ data }) => runAction.mutate({
+                            uploadPaymentProof.mutateAsync({ id: current._id, file }).then(() => runAction.mutate({
                               kind: 'purchase',
                               payload: {
                                 paymentReference: formData.get('paymentReference'),
                                 paymentAmount: Number(formData.get('paymentAmount')),
                                 paymentMethod: formData.get('paymentMethod'),
                                 paymentProofReference: formData.get('paymentProofReference') || undefined,
-                                paymentProof: data.proof,
                                 purchaseAgreementConfirmed: formData.has('purchaseAgreementConfirmed'),
                                 financeClearanceConfirmed: formData.has('financeClearanceConfirmed'),
                                 idempotencyKey: crypto.randomUUID(),
@@ -632,7 +646,7 @@ export function AcquisitionPage({ managerMode = false }) {
                     <p className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
                       Purchase recorded{current.purchaseDate ? ` on ${new Date(current.purchaseDate).toLocaleDateString()}` : ''}.
                       This vehicle is now eligible for refurbishment work orders.
-                      {current.payments?.at(-1)?.proof?.storageKey && <a className="ml-2 underline" href={`/api/v1/acquisitions/${current._id}/payment-proof`} target="_blank" rel="noreferrer">View payment proof</a>}
+                      {current.payments?.at(-1)?.proof?.storageKey && <a className="ml-2 underline" href={`/api/v1/acquisitions/${current._id}/payment-proof`}>View payment proof</a>}
                     </p>
                   )}
                   {runAction.isError && (

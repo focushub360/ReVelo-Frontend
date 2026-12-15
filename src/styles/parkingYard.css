@@ -1,0 +1,209 @@
+.parking-cad-toolbar {
+  gap: 12px;
+}
+
+.parking-cad-panel-toggle {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 7px;
+  color: #d8e7f5;
+  background: rgba(255, 255, 255, .08);
+}
+
+.parking-cad-panel-toggle:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .17);
+}
+
+.parking-cad-body.has-left-panel {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.parking-cad-body.has-left-panel.has-selection {
+  grid-template-columns: 220px minmax(0, 1fr) 280px;
+}
+
+.parking-cad-body.is-left-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.parking-cad-body.is-left-collapsed.has-selection {
+  grid-template-columns: minmax(0, 1fr) 280px;
+}
+
+.parking-cad-body.is-left-collapsed .parking-cad-left {
+  display: none;
+}
+
+.parking-cad-body.has-left-panel .parking-cad-left {
+  display: block;
+}
+
+.parking-cad-top-zoom button,
+.parking-cad-fit {
+  display: inline-flex;
+  min-width: 28px;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 6px;
+  color: #e7eef5;
+  background: rgba(255, 255, 255, .08);
+}
+
+.parking-cad-top-zoom button:hover,
+.parking-cad-fit:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .18);
+}
+
+.parking-cad-fit {
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.parking-cad-top-zoom input {
+  width: 86px;
+}
+
+.parking-cad-guide {
+  min-width: 190px !important;
+  color: #60758a !important;
+}
+
+.parking-cad-svg {
+  cursor: crosshair;
+}
+
+.parking-cad-svg.is-panning {
+  cursor: grabbing;
+}
+
+@media (max-width: 1120px) {
+  .parking-cad-body.has-left-panel,
+  .parking-cad-body.has-left-panel.has-selection {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+
+  .parking-cad-body.is-left-collapsed.has-selection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parking-cad-body.has-selection .parking-cad-right {
+    display: none;
+  }
+
+  .parking-cad-panel-toggle {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 760px) {
+  .parking-cad {
+    min-height: 520px;
+  }
+
+  .parking-cad-toolbar {
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 8px 10px;
+  }
+
+  .parking-cad-brand {
+    flex: 1 1 auto;
+    font-size: 16px;
+  }
+
+  .parking-cad-brand span {
+    display: inline;
+  }
+
+  .parking-cad-tools {
+    order: 3;
+    flex: 1 1 100%;
+    min-height: 39px;
+    overflow-x: auto;
+  }
+
+  .parking-cad-actions {
+    order: 4;
+    width: 100%;
+    margin: 0;
+    overflow-x: auto;
+    padding: 2px 0;
+  }
+
+  .parking-cad-tool {
+    width: 36px;
+    height: 36px;
+  }
+
+  .parking-cad-top-snap span,
+  .parking-cad-top-zoom > span {
+    display: none;
+  }
+
+  .parking-cad-top-zoom {
+    gap: 3px;
+  }
+
+  .parking-cad-top-zoom input {
+    width: 58px;
+  }
+
+  .parking-cad-body.has-left-panel,
+  .parking-cad-body.has-left-panel.has-selection,
+  .parking-cad-body.is-left-collapsed,
+  .parking-cad-body.is-left-collapsed.has-selection {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parking-cad-body.has-left-panel .parking-cad-left {
+    position: absolute;
+    z-index: 4;
+    inset: 0 auto 0 0;
+    width: min(280px, 86vw);
+    box-shadow: 8px 0 28px rgba(10, 28, 48, .2);
+  }
+
+  .parking-cad-body.has-selection .parking-cad-right {
+    display: none;
+  }
+
+  .parking-cad-stage {
+    padding: 0;
+  }
+
+  .parking-cad-status {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    gap: 5px;
+  }
+
+  .parking-cad-status span {
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .parking-cad-status span:nth-child(2),
+  .parking-cad-status .parking-cad-guide {
+    display: none;
+  }
+
+  .parking-cad-status .parking-cad-measure {
+    min-width: 150px;
+  }
+}

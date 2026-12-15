@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { PageHero } from '../../components/layout/PageHero.jsx';
+import { ConfirmDialog } from '../../components/ui.jsx';
 
 export function AdminManagement() {
   const qc = useQueryClient();
   const [show, setShow] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', dealership: '' });
   const dealers = useQuery({
     queryKey: ['admin-dealers'],
@@ -43,6 +45,15 @@ export function AdminManagement() {
     mutationFn: (id) => api.delete(`/users/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['platform-admin-users'] }),
   });
+  const confirmPendingAction = () => {
+    if (!pendingAction) return;
+    if (pendingAction.type === 'deactivate') {
+      setStatus.mutate({ id: pendingAction.id, active: false });
+    } else {
+      remove.mutate(pendingAction.id);
+    }
+    setPendingAction(null);
+  };
   const dealerName = (id) => dealers.data?.find((d) => d._id === id)?.name || 'Unassigned';
   const items = (admins.data || []).filter((user) => user.role === 'Dealer Admin');
   return (
@@ -197,10 +208,10 @@ export function AdminManagement() {
                       }
                       onClick={() => {
                         const active = !user.active;
-                        if (
-                          !active &&
-                          !window.confirm(`Deactivate ${user.name}'s Dealer Admin account?`)
-                        ) return;
+                        if (!active) {
+                          setPendingAction({ type: 'deactivate', id: user._id, name: user.name });
+                          return;
+                        }
                         setStatus.mutate({ id: user._id, active });
                       }}
                       className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -246,13 +257,7 @@ export function AdminManagement() {
                         className="icon-btn icon-btn-danger"
                         title="Delete Dealer Admin"
                         aria-label={`Delete ${user.name}`}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Delete ${user.name}'s Dealer Admin account? They will no longer be able to sign in.`
-                            )
-                          ) remove.mutate(user._id);
-                        }}
+                        onClick={() => setPendingAction({ type: 'delete', id: user._id, name: user.name })}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -332,6 +337,18 @@ export function AdminManagement() {
           </div>,
           document.body
         )}
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={pendingAction?.type === 'deactivate' ? 'Deactivate Dealer Admin?' : 'Delete Dealer Admin?'}
+        message={pendingAction?.type === 'deactivate'
+          ? `Deactivate ${pendingAction?.name}'s Dealer Admin account?`
+          : `Delete ${pendingAction?.name}'s Dealer Admin account? They will no longer be able to sign in.`}
+        confirm={pendingAction?.type === 'deactivate' ? 'Deactivate account' : 'Delete account'}
+        danger
+        disabled={setStatus.isPending || remove.isPending}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={confirmPendingAction}
+      />
     </>
   );
 }

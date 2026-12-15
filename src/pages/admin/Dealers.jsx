@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.js';
+import { ConfirmDialog } from '../../components/ui.jsx';
 
 export function Dealers() {
   const qc = useQueryClient();
   const [show, setShow] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
   const [inviteNotice, setInviteNotice] = useState('');
   const [form, setForm] = useState({
     name: '',
@@ -81,6 +83,15 @@ export function Dealers() {
     mutationFn: (id) => api.post(`/dealers/${id}/resend-invitation`),
     onSuccess: ({ data }) => setInviteNotice(data.inviteDelivery === 'sent' ? 'Invitation email sent.' : 'SMTP is not configured; invitation was not emailed.'),
   });
+  const confirmPendingAction = () => {
+    if (!pendingAction) return;
+    if (pendingAction.type === 'deactivate') {
+      setStatus.mutate({ id: pendingAction.id, active: false });
+    } else {
+      remove.mutate(pendingAction.id);
+    }
+    setPendingAction(null);
+  };
   const beginEdit = (dealer) => {
     setEditing({
       id: dealer._id,
@@ -308,12 +319,10 @@ export function Dealers() {
                         disabled={setStatus.isPending}
                         onClick={() => {
                           const active = !dealer.active;
-                          if (
-                            !active &&
-                            !window.confirm(
-                              `Deactivate ${dealer.name}? This will also deactivate its admin and employee accounts.`
-                            )
-                          ) return;
+                          if (!active) {
+                            setPendingAction({ type: 'deactivate', id: dealer._id, name: dealer.name });
+                            return;
+                          }
                           setStatus.mutate({ id: dealer._id, active });
                         }}
                         className={`platform-toggle ${dealer.active ? 'is-active' : 'is-inactive'}`}
@@ -341,13 +350,7 @@ export function Dealers() {
                           className="icon-btn icon-btn-danger"
                           title="Delete dealership"
                           aria-label={`Delete ${dealer.name}`}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Delete ${dealer.name}? Dealerships with users or operational records cannot be deleted.`
-                              )
-                            ) remove.mutate(dealer._id);
-                          }}
+                          onClick={() => setPendingAction({ type: 'delete', id: dealer._id, name: dealer.name })}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -435,6 +438,18 @@ export function Dealers() {
           </div>,
           document.body
         )}
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={pendingAction?.type === 'deactivate' ? 'Deactivate dealership?' : 'Delete dealership?'}
+        message={pendingAction?.type === 'deactivate'
+          ? `Deactivate ${pendingAction?.name}? This will also deactivate its admin and employee accounts.`
+          : `Delete ${pendingAction?.name}? Dealerships with users or operational records cannot be deleted.`}
+        confirm={pendingAction?.type === 'deactivate' ? 'Deactivate' : 'Delete dealership'}
+        danger
+        disabled={setStatus.isPending || remove.isPending}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={confirmPendingAction}
+      />
     </>
   );
 }

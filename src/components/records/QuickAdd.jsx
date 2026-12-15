@@ -33,13 +33,11 @@ export function QuickAdd({ endpoint, close, initialValues = {} }) {
   });
   const employees = useQuery({
     queryKey: ['quick-add-refurbishment-technicians'],
-    queryFn: () => api.get('/users', { params: { limit: 100 } }).then((r) => r.data),
+    queryFn: () => api.get('/refurbishment-technicians').then((r) => r.data),
     enabled: endpoint === 'work-orders',
     retry: false,
   });
-  const technicianRows = (employees.data?.items || employees.data || []).filter((employee) =>
-    employee.active && employee.operationalProfile === 'Refurbishment Technician'
-  );
+  const technicianRows = employees.data || [];
   const loadedVehicleRows =
     endpoint === 'work-orders'
       ? eligibleWorkOrderVehicles.data || []
@@ -105,6 +103,16 @@ export function QuickAdd({ endpoint, close, initialValues = {} }) {
           save.mutate();
         }}
       >
+        {endpoint === 'work-orders' && eligibleWorkOrderVehicles.isError && (
+          <p className="text-sm text-red-700 md:col-span-2">
+            {eligibleWorkOrderVehicles.error.response?.data?.error?.message || 'Unable to load purchased vehicles.'}
+          </p>
+        )}
+        {endpoint === 'work-orders' && employees.isError && (
+          <p className="text-sm text-red-700 md:col-span-2">
+            {employees.error.response?.data?.error?.message || 'Unable to load refurbishment technicians.'}
+          </p>
+        )}
         {needsVehicles && endpoint !== 'parking/slots' && (
           <label className="label">
             {endpoint === 'sales' ? 'Vehicle ID' : 'Vehicle registration'}
@@ -139,8 +147,10 @@ export function QuickAdd({ endpoint, close, initialValues = {} }) {
               <option value="">
                 {endpoint === 'enquiries'
                   ? 'New vehicle / enter details below'
-                  : endpoint === 'work-orders' && !eligibleWorkOrderVehicles.isLoading && !vehicleRows.length
-                    ? 'No purchased vehicles available'
+                  : endpoint === 'work-orders' && eligibleWorkOrderVehicles.isError
+                    ? 'Unable to load purchased vehicles'
+                    : endpoint === 'work-orders' && !eligibleWorkOrderVehicles.isLoading && !vehicleRows.length
+                      ? 'No purchased vehicles available'
                     : endpoint === 'sales' && vehicles.isError
                       ? 'Unable to load vehicles'
                       : endpoint === 'sales' && !vehicles.isLoading && !vehicleRows.length
@@ -220,7 +230,7 @@ export function QuickAdd({ endpoint, close, initialValues = {} }) {
                 </div>
               ) : type === 'employee-select' ? (
                 <select className="field mt-2" required value={values[key]} onChange={(e) => setValues({ ...values, [key]: e.target.value })} disabled={employees.isLoading || !technicianRows.length}>
-                  <option value="">{employees.isLoading ? 'Loading technicians…' : technicianRows.length ? 'Select refurbishment technician…' : 'No refurbishment technician available'}</option>
+                  <option value="">{employees.isLoading ? 'Loading technicians…' : employees.isError ? 'Unable to load technicians' : technicianRows.length ? 'Select refurbishment technician…' : 'No refurbishment technician available'}</option>
                   {technicianRows.map((employee) => <option key={employee._id} value={employee._id}>{employee.name} · {employee.email}</option>)}
                 </select>
               ) : type.startsWith('select:') ? (

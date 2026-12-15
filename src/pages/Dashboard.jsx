@@ -22,7 +22,7 @@ export function Dashboard({ user }) {
     .filter((x) => x._id === 'Occupied' || x._id === 'Reserved')
     .reduce((sum, x) => sum + x.count, 0);
   const readiness = d.vehicles
-    ? Math.round((((d.readyForSale || 0) + (d.completedSales || 0)) / d.vehicles) * 100)
+    ? Math.min(100, Math.round((((d.readyForSale || 0) + (d.completedSales || 0)) / d.vehicles) * 100))
     : 0;
   const cards = [
     ['Fleet in scope', d.vehicles || 0, 'All active vehicle records', CarFront, 'blue'],
@@ -62,20 +62,32 @@ export function Dashboard({ user }) {
     <div className="operations-dashboard dealer-operations-dashboard">
       <section className="dealer-dashboard-hero">
         <div className="dealer-hero-copy">
-          <p className="dealer-hero-eyebrow"><span /> DAILY OPERATIONS <i /> LIVE POSITION</p>
-          <h1>Dealership overview</h1>
+          <p className="dealer-hero-eyebrow"><span /> DEALERSHIP AT A GLANCE</p>
+          <h1>Dealership dashboard</h1>
           <p className="dealer-hero-description">
-            A practical view of the vehicles, workshop work, and sales activity at <strong>{user.dealership?.name || 'your dealership'}.</strong>
+            Track vehicle readiness, workshop activity, and sales across <strong>{user.dealership?.name || 'your dealership'}.</strong>
           </p>
           <div className="dealer-hero-meta">
-            <span><MapPin size={14} /> Dealership floor</span>
+            <span><MapPin size={14} /> {user.dealership?.name || 'Dealership floor'}</span>
             <span><CarFront size={14} /> {d.vehicles || 0} vehicles in your fleet</span>
           </div>
         </div>
         <div className="dealer-hero-score">
-          <p className="dealer-hero-score-label">RETAIL READINESS</p>
-          <strong>{readiness}<small>%</small></strong>
-          <p className="dealer-hero-score-note"><TrendingUp size={14} /> Vehicles cleared for sale</p>
+          <div className="dealer-readiness-heading">
+            <p className="dealer-hero-score-label">READY FOR SALE</p>
+            <strong>{readiness}<small>%</small></strong>
+          </div>
+          <div
+            className="dealer-readiness-track"
+            role="progressbar"
+            aria-label="Retail readiness"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={readiness}
+          >
+            <span style={{ width: `${readiness}%` }} />
+          </div>
+          <p className="dealer-hero-score-note"><TrendingUp size={14} /> {d.readyForSale || 0} vehicles ready for sale</p>
         </div>
       </section>
       {q.isLoading && (

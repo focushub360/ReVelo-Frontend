@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { CarFront, ClipboardCheck, FileCheck2, Search, SlidersHorizontal, UserRound, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { display, recordColumns, recordEditing } from './records/recordConfig.js';
@@ -12,18 +13,44 @@ import { VerificationRequestButton } from '../components/records/VerificationReq
 
 export function Records({ title, endpoint, onAddSpace, canManageVehicles = false, canConfigureParking = false }) {
   const [selectedEnquiryId, setSelectedEnquiryId] = useState('');
+  const closeSelectedEnquiry = useCallback(() => setSelectedEnquiryId(''), []);
   const [enquiryPage, setEnquiryPage] = useState(1);
+  const [enquirySearch, setEnquirySearch] = useState('');
+  const [enquiryFrom, setEnquiryFrom] = useState('');
+  const [enquiryTo, setEnquiryTo] = useState('');
+  const [debouncedEnquirySearch, setDebouncedEnquirySearch] = useState('');
   const [tableSearch, setTableSearch] = useState('');
   const [tableStatus, setTableStatus] = useState('All statuses');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedEnquirySearch(enquirySearch.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [enquirySearch]);
+  const enquiryDateRangeInvalid = Boolean(enquiryFrom && enquiryTo && enquiryFrom > enquiryTo);
   const q = useQuery({
-    queryKey: [endpoint, endpoint === 'enquiries' ? enquiryPage : null],
+    queryKey: [
+      endpoint,
+      endpoint === 'enquiries'
+        ? { page: enquiryPage, search: debouncedEnquirySearch, from: enquiryFrom, to: enquiryTo }
+        : null,
+    ],
     queryFn: () =>
       api
         .get(`/${endpoint}`, {
-          params: endpoint === 'parking/slots' ? { limit: 100 } : endpoint === 'enquiries' ? { page: enquiryPage, limit: 20 } : undefined,
+          params: endpoint === 'parking/slots'
+            ? { limit: 100 }
+            : endpoint === 'enquiries'
+              ? {
+                  page: enquiryPage,
+                  limit: 20,
+                  ...(debouncedEnquirySearch ? { search: debouncedEnquirySearch } : {}),
+                  ...(enquiryFrom ? { from: enquiryFrom } : {}),
+                  ...(enquiryTo ? { to: enquiryTo } : {}),
+                }
+              : undefined,
         })
         .then((r) => r.data),
     retry: false,
+    enabled: endpoint !== 'parking/slots' && !enquiryDateRangeInvalid,
   });
   const enquiryDetail = useQuery({
     queryKey: ['enquiry-review', selectedEnquiryId],
@@ -60,14 +87,12 @@ export function Records({ title, endpoint, onAddSpace, canManageVehicles = false
       <ParkingYardBoard
         title={title}
         rows={rows}
-        loading={q.isLoading}
-        error={q.error}
         onAddSpace={onAddSpace}
         canConfigure={canConfigureParking}
       />
     );
   if (endpoint === 'enquiries')
-    return <SellerEnquiryQueue rows={rows} total={q.data?.total ?? rows.length} page={q.data?.page || enquiryPage} pages={q.data?.pages || 1} loading={q.isLoading} error={q.error} selectedId={selectedEnquiryId} onSelect={setSelectedEnquiryId} onPage={setEnquiryPage} detail={enquiryDetail} onClose={() => setSelectedEnquiryId('')} />;
+    return <SellerEnquiryQueue rows={rows} total={q.data?.total ?? rows.length} newCount={q.data?.newCount ?? 0} page={q.data?.page || enquiryPage} pages={q.data?.pages || 1} loading={q.isLoading} error={q.error} rangeInvalid={enquiryDateRangeInvalid} search={enquirySearch} from={enquiryFrom} to={enquiryTo} onSearch={(value) => { setEnquirySearch(value); setEnquiryPage(1); }} onFrom={(value) => { setEnquiryFrom(value); setEnquiryPage(1); }} onTo={(value) => { setEnquiryTo(value); setEnquiryPage(1); }} onClearFilters={() => { setEnquirySearch(''); setDebouncedEnquirySearch(''); setEnquiryFrom(''); setEnquiryTo(''); setEnquiryPage(1); }} selectedId={selectedEnquiryId} onSelect={setSelectedEnquiryId} onPage={setEnquiryPage} detail={enquiryDetail} onClose={closeSelectedEnquiry} />;
   return (
     <>
       <PageHero
@@ -239,32 +264,258 @@ function PrivateDocumentReview({ enquiryId, documents }) {
   const [mismatch, setMismatch] = useState(null);
   const [reason, setReason] = useState('');
   const review = useMutation({ mutationFn: ({ id, status, reason }) => api.patch(`/documents/${id}/review`, { status, reason }), onSuccess: () => { setMismatch(null); setReason(''); queryClient.invalidateQueries({ queryKey: ['enquiry-review', enquiryId] }); } });
-  return <section className="rounded-xl border border-slate-200 p-5"><div className="flex items-center justify-between"><div><h3 className="font-bold text-navy">Private documents received</h3><p className="mt-1 text-xs text-slate-500">Open each file, then verify it or ask the seller to correct it securely.</p></div></div><div className="mt-3 divide-y divide-slate-100">{documents.map((document) => <div className="flex flex-wrap items-center justify-between gap-3 py-3" key={document._id}><div><p className="font-semibold text-slate-700">{document.category}</p><p className="mt-1 text-xs text-slate-500">{document.originalName || 'Submitted file'} · {document.status || 'Submitted'}{document.reviewReason ? ` · ${document.reviewReason}` : ''}</p></div><div className="flex flex-wrap gap-2"><a className="btn-secondary px-3 py-1.5 text-xs" href={`/api/v1/documents/${document._id}/file`} target="_blank" rel="noopener noreferrer">Open file</a><button className="btn-primary px-3 py-1.5 text-xs" type="button" disabled={review.isPending || document.status === 'Verified'} onClick={() => review.mutate({ id: document._id, status: 'Verified' })}>{document.status === 'Verified' ? 'Verified' : 'Verify'}</button><button className="btn-secondary px-3 py-1.5 text-xs text-red-700" type="button" disabled={review.isPending || ['Verified', 'Mismatch'].includes(document.status)} onClick={() => setMismatch(document)}>{document.status === 'Mismatch' ? 'Correction sent' : 'Mismatch'}</button></div></div>)}</div>{review.isError && <p className="mt-3 text-sm text-red-700">{review.error.response?.data?.error?.message || 'Unable to save verification.'}</p>}{mismatch && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4"><p className="font-bold text-red-800">Request a correction for {mismatch.category}</p><p className="mt-1 text-sm text-red-700">Explain exactly what is wrong. This reason and a fresh secure upload link will be emailed to the seller.</p><textarea className="field mt-3 min-h-24" value={reason} onChange={(event) => setReason(event.target.value)} maxLength="2000" placeholder="Example: The RC owner name does not match the seller identity. Please upload the current RC book."/><div className="mt-3 flex justify-end gap-2"><button className="btn-secondary px-3 py-2 text-xs" type="button" onClick={() => { setMismatch(null); setReason(''); }}>Cancel</button><button className="btn-primary bg-red-600 px-3 py-2 text-xs hover:bg-red-700" type="button" disabled={review.isPending || reason.trim().length < 3} onClick={() => review.mutate({ id: mismatch._id, status: 'Mismatch', reason: reason.trim() })}>{review.isPending ? 'Sending…' : 'Send correction request'}</button></div></div>}</section>;
+  return <section className="rounded-xl border border-slate-200 p-4"><div><h3 className="font-bold text-navy">Submitted files</h3><p className="mt-1 text-xs text-slate-500">Verify each file or ask the seller to correct it.</p></div><div className="mt-3 divide-y divide-slate-100">{documents.map((document) => <div className="flex flex-wrap items-center justify-between gap-3 py-3" key={document._id}><div><p className="font-semibold text-slate-700">{document.category}</p><p className="mt-1 text-xs text-slate-500">{document.originalName || 'Submitted file'} · {document.status || 'Submitted'}{document.reviewReason ? ` · ${document.reviewReason}` : ''}</p></div><div className="flex flex-wrap gap-2"><a className="btn-secondary px-3 py-1.5 text-xs" href={`/api/v1/documents/${document._id}/file`}>Open file</a><button className="btn-primary px-3 py-1.5 text-xs" type="button" disabled={review.isPending || document.status === 'Verified'} onClick={() => review.mutate({ id: document._id, status: 'Verified' })}>{document.status === 'Verified' ? 'Verified' : 'Verify'}</button><button className="btn-secondary px-3 py-1.5 text-xs text-red-700" type="button" disabled={review.isPending || ['Verified', 'Mismatch'].includes(document.status)} onClick={() => setMismatch(document)}>{document.status === 'Mismatch' ? 'Correction sent' : 'Mismatch'}</button></div></div>)}</div>{review.isError && <p className="mt-3 text-sm text-red-700">{review.error.response?.data?.error?.message || 'Unable to save verification.'}</p>}{mismatch && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4"><p className="font-bold text-red-800">Request a correction for {mismatch.category}</p><p className="mt-1 text-sm text-red-700">Explain exactly what needs to change.</p><textarea className="field mt-3 min-h-24" value={reason} onChange={(event) => setReason(event.target.value)} maxLength="2000" placeholder="Example: The RC owner name does not match the seller identity. Please upload the current RC book."/><div className="mt-3 flex justify-end gap-2"><button className="btn-secondary px-3 py-2 text-xs" type="button" onClick={() => { setMismatch(null); setReason(''); }}>Cancel</button><button className="btn-primary bg-red-600 px-3 py-2 text-xs hover:bg-red-700" type="button" disabled={review.isPending || reason.trim().length < 3} onClick={() => review.mutate({ id: mismatch._id, status: 'Mismatch', reason: reason.trim() })}>{review.isPending ? 'Sending…' : 'Send correction request'}</button></div></div>}</section>;
 }
 
-function SellerEnquiryQueue({ rows, total, page, pages, loading, error, selectedId, onSelect, onPage, detail, onClose }) {
+function SellerEnquiryQueue({ rows, total, newCount, page, pages, loading, error, rangeInvalid, search, from, to, onSearch, onFrom, onTo, onClearFilters, selectedId, onSelect, onPage, detail, onClose }) {
   const count = (status) => rows.filter((row) => row.publicSubmission?.proofStatus === status).length;
   return <>
     <PageHero eyebrow="Seller acquisition" title="Seller enquiries" description="Review customer details, verify proof, and move only trusted vehicles into physical intake.">
       <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-right"><p className="text-xs text-slate-200">Open seller cases</p><p className="text-2xl font-bold">{total}</p></div>
     </PageHero>
-    {loading && <div className="card mt-6 p-6 text-slate-500">Loading seller enquiries…</div>}
-    {error && <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">{error.response?.data?.error?.message || 'Unable to load seller enquiries.'}</div>}
-    {!loading && !error && <><div className="mt-6 grid gap-4 sm:grid-cols-3"><Metric label="Total enquiries" value={total}/><Metric label="Documents requested" value={count('Requested')}/><Metric label="Proof submitted" value={count('Submitted')}/></div><section className="card mt-6 overflow-hidden"><div className="overflow-x-auto"><table className="table min-w-[1000px]"><thead><tr><th>Seller</th><th>Vehicle</th><th>Location</th><th>Received</th><th>Document status</th><th className="text-right">Action</th></tr></thead><tbody>{rows.length ? rows.map((enquiry) => { const vehicle = enquiry.vehicle || {}; const seller = enquiry.person || {}; const proof = enquiry.publicSubmission?.proofStatus || 'Not Requested'; return <tr key={enquiry._id}><td><p className="font-semibold text-navy">{seller.name || 'Unnamed seller'}</p><p className="mt-1 text-xs text-slate-500">{seller.phone || 'No mobile'}<br/>{seller.email || 'No email'}</p></td><td><p className="font-semibold text-navy">{vehicle.registration || vehicle.vehicleCode || 'Registration pending'}</p><p className="mt-1 text-xs text-slate-500">{[vehicle.year, vehicle.make, vehicle.model, vehicle.fuelType].filter(Boolean).join(' · ') || 'Vehicle details pending'}</p></td><td className="text-sm text-slate-600">{enquiry.publicSubmission?.nearestLocation?.city || '—'}</td><td className="text-sm text-slate-600">{enquiry.createdAt ? new Date(enquiry.createdAt).toLocaleDateString() : '—'}</td><td><span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${proofStyle(proof)}`}>{proofLabel(proof)}</span></td><td className="text-right"><button className="btn-primary px-3 py-2 text-xs" onClick={() => onSelect(enquiry._id)}>Open case</button></td></tr>; }) : <tr><td className="py-14 text-center text-slate-500" colSpan="6">No seller enquiries yet.</td></tr>}</tbody></table></div>{pages > 1 && <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm"><span className="text-slate-500">Page {page} of {pages} · {total} enquiries</span><div className="flex gap-2"><button className="btn-secondary px-3 py-1.5 text-xs" disabled={page === 1} onClick={() => onPage(page - 1)}>Previous</button><button className="btn-secondary px-3 py-1.5 text-xs" disabled={page === pages} onClick={() => onPage(page + 1)}>Next</button></div></div>}</section></>}
-    {selectedId && <SellerReviewModal detail={detail} onClose={onClose}/>} {/* review modal */}
+    <div className="mt-6 grid gap-4 sm:grid-cols-4"><Metric label="Total enquiries" value={total}/><Metric label="New in last 24 hours" value={newCount}/><Metric label="Documents requested" value={count('Requested')}/><Metric label="Proof submitted" value={count('Submitted')}/></div>
+    <section className="card mt-6 p-4">
+      <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_repeat(2,minmax(150px,200px))_auto] md:items-end">
+        <label className="block text-xs font-semibold text-slate-600">Search seller, vehicle, or enquiry
+          <span className="relative mt-1 block"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input className="field pl-9" type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Name, phone, registration…" aria-label="Search seller enquiries"/></span>
+        </label>
+        <label className="block text-xs font-semibold text-slate-600">From
+          <input className="field mt-1" type="date" value={from} onChange={(event) => onFrom(event.target.value)} aria-label="Filter enquiries from date"/>
+        </label>
+        <label className="block text-xs font-semibold text-slate-600">To
+          <input className="field mt-1" type="date" value={to} onChange={(event) => onTo(event.target.value)} aria-label="Filter enquiries to date"/>
+        </label>
+        <button className="btn-secondary h-10 px-3 text-xs" type="button" onClick={onClearFilters} disabled={!search && !from && !to}>Clear filters</button>
+      </div>
+      {rangeInvalid && <p className="mt-3 text-sm text-red-700" role="alert">From date must be on or before the To date.</p>}
+    </section>
+    {loading && !rangeInvalid && <div className="card mt-4 p-6 text-slate-500">Loading seller enquiries…</div>}
+    {error && !rangeInvalid && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">{error.response?.data?.error?.message || 'Unable to load seller enquiries.'}</div>}
+    {!loading && !error && !rangeInvalid && <section className="card mt-4 overflow-hidden"><div className="overflow-x-auto"><table className="table min-w-[1000px]"><thead><tr><th>Seller</th><th>Vehicle</th><th>Location</th><th>Received</th><th>Document status</th><th className="text-right">Action</th></tr></thead><tbody>{rows.length ? rows.map((enquiry) => { const vehicle = enquiry.vehicle || {}; const seller = enquiry.person || {}; const proof = enquiry.publicSubmission?.proofStatus || 'Not Requested'; const receivedAt = enquiry.receivedAt || enquiry.createdAt; return <tr key={enquiry._id}><td><p className="font-semibold text-navy">{seller.name || 'Unnamed seller'}</p><p className="mt-1 text-xs text-slate-500">{seller.phone || 'No mobile'}<br/>{seller.email || 'No email'}</p></td><td><p className="font-semibold text-navy">{vehicle.registration || vehicle.vehicleCode || 'Registration pending'}</p><p className="mt-1 text-xs text-slate-500">{[vehicle.year, vehicle.make, vehicle.model, vehicle.fuelType].filter(Boolean).join(' · ') || 'Vehicle details pending'}</p></td><td className="text-sm text-slate-600">{enquiry.publicSubmission?.nearestLocation?.city || '—'}</td><td className="text-sm text-slate-600">{receivedAt ? <><time dateTime={new Date(receivedAt).toISOString()}>{new Date(receivedAt).toLocaleString()}</time>{enquiry.isNew && <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800">New</span>}</> : '—'}</td><td><span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${proofStyle(proof)}`}>{proofLabel(proof)}</span></td><td className="text-right"><button className="btn-primary px-3 py-2 text-xs" onClick={() => onSelect(enquiry._id)}>Open case</button></td></tr>; }) : <tr><td className="py-14 text-center text-slate-500" colSpan="6">{total ? 'No enquiries match these filters.' : 'No seller enquiries yet.'}</td></tr>}</tbody></table></div>{pages > 1 && <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm"><span className="text-slate-500">Page {page} of {pages} · {total} enquiries</span><div className="flex gap-2"><button className="btn-secondary px-3 py-1.5 text-xs" disabled={page === 1} onClick={() => onPage(page - 1)}>Previous</button><button className="btn-secondary px-3 py-1.5 text-xs" disabled={page === pages} onClick={() => onPage(page + 1)}>Next</button></div></div>}</section>}
+    {selectedId && <SellerReviewDrawer detail={detail} onClose={onClose}/>}
   </>;
 }
 
 function Metric({ label, value }) { return <div className="card p-5"><p className="text-xs font-bold uppercase tracking-[.1em] text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold text-navy">{value}</p></div>; }
-function proofLabel(status) { return ({ 'Not Requested': 'Needs review', Requested: 'Awaiting customer', Submitted: 'Ready to verify', Verified: 'Verified', Mismatch: 'Mismatch', Rejected: 'Rejected' })[status] || status || 'Needs review'; }
-function proofStyle(status) { return ({ Submitted: 'bg-amber-50 text-amber-800', Verified: 'bg-emerald-50 text-emerald-800', Mismatch: 'bg-red-50 text-red-700', Requested: 'bg-sky-50 text-sky-800' })[status] || 'bg-slate-100 text-slate-700'; }
+function SectionHeading({ icon: Icon, title, subtitle }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f3e8c8] text-[#765500]">
+        <Icon size={17} />
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-sm font-bold text-[#242321]">{title}</h3>
+        {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+      </div>
+    </div>
+  );
+}
+function DetailValue({ label, value }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-[#eee8dc] bg-[#fbfaf7] p-3">
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-semibold text-[#3a3834]">{value ?? '—'}</dd>
+    </div>
+  );
+}
+function proofLabel(status) { return ({ 'Not Requested': 'Not requested', Requested: 'Waiting for seller', Submitted: 'Documents received', Verified: 'Documents verified', Mismatch: 'Correction required', 'On Hold': 'On hold', Rejected: 'Rejected' })[status] || status || 'Not requested'; }
+function proofStyle(status) { return ({ 'Not Requested': 'bg-amber-50 text-amber-800', Requested: 'bg-sky-50 text-sky-800', Submitted: 'bg-indigo-50 text-indigo-800', Verified: 'bg-emerald-50 text-emerald-800', Mismatch: 'bg-red-50 text-red-700', 'On Hold': 'bg-slate-100 text-slate-700', Rejected: 'bg-red-50 text-red-700' })[status] || 'bg-slate-100 text-slate-700'; }
 function SellerEnquiryCard({ enquiry, onOpen }) { const vehicle = enquiry.vehicle || {}; const seller = enquiry.person || {}; const proof = enquiry.publicSubmission?.proofStatus || 'Not Requested'; return <article className="card border-l-4 border-l-sky-500 p-5 transition hover:shadow-md"><div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"><div className="grid flex-1 gap-5 sm:grid-cols-3"><div><p className="text-xs font-bold uppercase tracking-[.1em] text-slate-500">Seller</p><p className="mt-1 font-bold text-navy">{seller.name || 'Unnamed seller'}</p><p className="mt-1 text-sm text-slate-500">{seller.phone || 'No mobile'} · {seller.email || 'No email'}</p></div><div><p className="text-xs font-bold uppercase tracking-[.1em] text-slate-500">Vehicle</p><p className="mt-1 font-bold text-navy">{vehicle.registration || vehicle.vehicleCode || 'Registration pending'}</p><p className="mt-1 text-sm text-slate-500">{[vehicle.year, vehicle.make, vehicle.model, vehicle.fuelType].filter(Boolean).join(' · ') || 'Vehicle details pending'}</p></div><div><p className="text-xs font-bold uppercase tracking-[.1em] text-slate-500">Verification</p><span className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold ${proofStyle(proof)}`}>{proofLabel(proof)}</span><p className="mt-2 text-xs text-slate-500">Received {enquiry.createdAt ? new Date(enquiry.createdAt).toLocaleDateString() : 'today'}</p></div></div><button className="btn-primary whitespace-nowrap px-4 py-2.5" onClick={onOpen}>Open case</button></div></article>; }
 
-function SellerReviewModal({ detail, onClose }) {
-  if (detail.isLoading) return <ModalShell onClose={onClose}><p className="p-8 text-slate-500">Loading seller case…</p></ModalShell>;
-  if (detail.isError) return <ModalShell onClose={onClose}><p className="p-8 text-red-700">{detail.error.response?.data?.error?.message || 'Unable to load this seller case.'}</p></ModalShell>;
-  const enquiry = detail.data?.enquiry; if (!enquiry) return null;
-  const submission = enquiry.publicSubmission || {}; const documents = detail.data.documents || []; const verified = documents.filter((document) => document.status === 'Verified').length; const mismatches = documents.filter((document) => document.status === 'Mismatch').length;
-  return <ModalShell onClose={onClose}><div className="border-b border-slate-100 bg-gradient-to-r from-[#071d36] to-[#135584] px-6 py-6 text-white"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#cceb71]">Seller acquisition case</p><div className="mt-2 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-2xl font-bold">{enquiry.vehicle?.registration || 'Vehicle enquiry'}</h2><p className="mt-1 text-sm text-slate-200">{[enquiry.vehicle?.year, enquiry.vehicle?.make, enquiry.vehicle?.model, enquiry.vehicle?.variant].filter(Boolean).join(' · ')}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${proofStyle(submission.proofStatus)}`}>{proofLabel(submission.proofStatus)}</span></div></div><div className="p-6"><div className="grid gap-4 md:grid-cols-3"><Metric label="Documents received" value={documents.length}/><Metric label="Verified" value={verified}/><Metric label="Needs attention" value={mismatches}/></div><div className="mt-6 grid gap-4 lg:grid-cols-3"><ReviewBlock title="Customer" items={[["Name", enquiry.person?.name], ["Mobile", enquiry.person?.phone], ["Email", enquiry.person?.email], ["Seller ID", enquiry.person?.customerReference]]}/><ReviewBlock title="Vehicle details" items={[["Registration", enquiry.vehicle?.registration], ["Fuel / transmission", [enquiry.vehicle?.fuelType, enquiry.vehicle?.transmission].filter(Boolean).join(' / ')], ["Odometer", enquiry.vehicle?.odometer ? `${enquiry.vehicle.odometer.toLocaleString()} km` : '—'], ["Insurance expiry", submission.insuranceRenewalDate ? new Date(submission.insuranceRenewalDate).toLocaleDateString() : '—']]}/><ReviewBlock title="Location & ownership" items={[["Nearest location", [submission.nearestLocation?.city, submission.nearestLocation?.state].filter(Boolean).join(', ')], ["Owner count", submission.ownerCount], ["First owner", yesNo(submission.isFirstOwner)], ["Accident history", enquiry.declaredAccidentHistory || 'None declared']]}/></div>{submission.address && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-bold text-navy">Customer address</p><p className="mt-1 text-slate-600">{[submission.address.line1, submission.address.locality, submission.address.city, submission.address.state, submission.address.postalCode].filter(Boolean).join(', ')}</p></div>}{detail.data.verification?.declaration && <div className="mt-4"><ReviewBlock title="Private verification declaration" items={[["Active loan", yesNo(detail.data.verification.declaration.hasLoan)], ["Loan provider", detail.data.verification.declaration.loanProvider], ["Loan reference", detail.data.verification.declaration.loanReference], ["Previous owners", detail.data.verification.declaration.previousOwners?.length ? detail.data.verification.declaration.previousOwners.map((owner, index) => `Owner ${index + 1}: ${[owner.name, owner.phone].filter(Boolean).join(' · ')}`).join('\n') : 'None provided']]}/></div>}<div className="mt-6">{documents.length ? <PrivateDocumentReview enquiryId={enquiry._id} documents={documents}/> : <div className="rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">No documents have been uploaded yet. Send the secure verification link to continue.</div>}</div><div className="mt-6"><VerificationRequestButton enquiry={enquiry}/></div></div></ModalShell>;
+function SellerReviewDrawer({ detail, onClose }) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  const enquiry = detail.data?.enquiry;
+  const submission = enquiry?.publicSubmission || {};
+  const documents = detail.data?.documents || [];
+
+  return createPortal(
+    <div className="fixed inset-0 z-[120] flex justify-end">
+      <button
+        type="button"
+        className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-label="Close seller enquiry review"
+      />
+      <section
+        className="relative z-10 flex h-full w-full max-w-2xl flex-col bg-[#f6f3ec] shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="seller-review-title"
+        tabIndex={-1}
+      >
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b-2 border-[#d4a72c] bg-[#fbf8f0] px-5 py-4 text-[#242321] sm:px-6">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[.14em] text-[#765500]">Seller enquiry</p>
+            <h2 id="seller-review-title" className="mt-1 truncate text-xl font-bold text-[#242321]">
+              {enquiry?.enquiryCode || 'Review enquiry'}
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              {enquiry
+                ? enquiry.receivedAt
+                  ? `Received ${new Date(enquiry.receivedAt).toLocaleString(undefined, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}`
+                  : 'Seller and vehicle details'
+                : 'Loading seller and vehicle details…'}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            {enquiry && (
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${proofStyle(submission.proofStatus)}`}>
+                {proofLabel(submission.proofStatus)}
+              </span>
+            )}
+            <button className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#ded8cc] text-[#3a3834] transition hover:bg-white" type="button" onClick={onClose} aria-label="Close seller case">
+              <X size={18} />
+            </button>
+          </div>
+        </header>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+          {detail.isLoading && <p className="py-8 text-sm text-slate-500">Loading seller case…</p>}
+          {detail.isError && (
+            <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              {detail.error.response?.data?.error?.message || 'Unable to load this seller case.'}
+            </p>
+          )}
+          {!detail.isLoading && !detail.isError && !enquiry && (
+            <p className="py-8 text-sm text-slate-500">Seller enquiry details are unavailable.</p>
+          )}
+          {enquiry && (
+            <>
+              <section className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[#e5d7b5] border-t-4 border-t-[#d4a72c] bg-white p-4 shadow-sm">
+                  <div className="flex items-center gap-2 text-[#765500]">
+                    <UserRound size={17} />
+                    <p className="text-xs font-bold uppercase tracking-[.1em]">Seller</p>
+                  </div>
+                  <p className="mt-3 truncate text-lg font-bold text-[#242321]">{enquiry.person?.name || 'Name not provided'}</p>
+                  <div className="mt-2 space-y-1 text-sm text-slate-600">
+                    <p>{enquiry.person?.phone || 'Phone not provided'}</p>
+                    <p className="break-all">{enquiry.person?.email || 'Email not provided'}</p>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#dbe5ed] border-t-4 border-t-[#6b91ad] bg-[#f2f6f9] p-4 shadow-sm">
+                  <div className="flex items-center gap-2 text-[#416782]">
+                    <CarFront size={18} />
+                    <p className="text-xs font-bold uppercase tracking-[.1em]">Vehicle submitted</p>
+                  </div>
+                  <p className="mt-3 text-lg font-bold text-[#242321]">{enquiry.vehicle?.registration || 'Registration not provided'}</p>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Year</p>
+                      <p className="mt-0.5 text-sm font-semibold text-slate-700">{enquiry.vehicle?.year || '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Make</p>
+                      <p className="mt-0.5 text-sm font-semibold text-slate-700">{enquiry.vehicle?.make || '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Model</p>
+                      <p className="mt-0.5 text-sm font-semibold text-slate-700">{enquiry.vehicle?.model || '—'}</p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <div>
+                <VerificationRequestButton enquiry={enquiry} />
+              </div>
+              <section className="overflow-hidden rounded-xl border border-[#e1ddd3] bg-white shadow-sm">
+                <div className="border-b border-[#e8e3d8] bg-[#fbf8f0] px-4 py-3">
+                  <SectionHeading icon={CarFront} title="Submitted vehicle details" subtitle="Specifications provided with the enquiry" />
+                </div>
+                <dl className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
+                  <DetailValue label="Fuel type" value={enquiry.vehicle?.fuelType} />
+                  <DetailValue label="Transmission" value={enquiry.vehicle?.transmission} />
+                  <DetailValue label="Odometer" value={enquiry.vehicle?.odometer ? `${enquiry.vehicle.odometer.toLocaleString()} km` : undefined} />
+                  <DetailValue label="Vehicle code" value={enquiry.vehicle?.vehicleCode} />
+                  <DetailValue label="Insurance expiry" value={submission.insuranceRenewalDate ? new Date(submission.insuranceRenewalDate).toLocaleDateString() : undefined} />
+                  <DetailValue label="Initial condition" value={enquiry.initialCondition} />
+                </dl>
+              </section>
+              <section className="overflow-hidden rounded-xl border border-[#e1ddd3] bg-white shadow-sm">
+                <div className="border-b border-[#e8e3d8] bg-[#fbf8f0] px-4 py-3">
+                  <SectionHeading icon={ClipboardCheck} title="Seller declarations" subtitle="Ownership, condition, and location" />
+                </div>
+                <dl className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
+                  <DetailValue label="Nearest location" value={[submission.nearestLocation?.city, submission.nearestLocation?.state].filter(Boolean).join(', ')} />
+                  <DetailValue label="Owner count" value={submission.ownerCount} />
+                  <DetailValue label="First owner" value={yesNo(submission.isFirstOwner)} />
+                  <DetailValue label="RC available" value={yesNo(submission.rcAvailable)} />
+                  <DetailValue label="Active loan" value={yesNo(submission.hasActiveLoan)} />
+                  <DetailValue label="Loan provider" value={submission.loanProvider} />
+                  <DetailValue label="Accident / repair history" value={enquiry.declaredAccidentHistory || 'Not provided'} />
+                </dl>
+              </section>
+              {submission.address && (
+                <section className="overflow-hidden rounded-xl border border-[#e1ddd3] bg-white shadow-sm">
+                  <div className="border-b border-[#e8e3d8] bg-[#fbf8f0] px-4 py-3">
+                    <SectionHeading icon={UserRound} title="Seller address" />
+                  </div>
+                  <p className="px-4 pb-4 text-sm leading-6 text-slate-600">
+                    {[submission.address.line1, submission.address.locality, submission.address.city, submission.address.state, submission.address.postalCode]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                </section>
+              )}
+              {detail.data.verification?.declaration && (
+                <section className="overflow-hidden rounded-xl border border-[#e1ddd3] bg-white shadow-sm">
+                  <div className="border-b border-[#e8e3d8] bg-[#fbf8f0] px-4 py-3">
+                    <SectionHeading icon={ClipboardCheck} title="Additional verification details" />
+                  </div>
+                  <dl className="grid grid-cols-2 gap-2 p-3">
+                    <DetailValue label="Active loan" value={yesNo(detail.data.verification.declaration.hasLoan)} />
+                    <DetailValue label="Loan provider" value={detail.data.verification.declaration.loanProvider} />
+                    <DetailValue label="Loan reference" value={detail.data.verification.declaration.loanReference} />
+                    <DetailValue label="Previous owners" value={detail.data.verification.declaration.previousOwners?.length
+                      ? detail.data.verification.declaration.previousOwners.map((owner, index) =>
+                          `Owner ${index + 1}: ${[owner.name, owner.phone].filter(Boolean).join(' · ')}`
+                        ).join('\n')
+                      : 'None provided'} />
+                  </dl>
+                </section>
+              )}
+              <section className="overflow-hidden rounded-xl border border-[#e1ddd3] bg-white shadow-sm">
+                <div className="flex items-center justify-between gap-3 border-b border-[#e8e3d8] bg-[#fbf8f0] px-4 py-3">
+                  <SectionHeading icon={FileCheck2} title="Proof documents" subtitle="For identity and ownership checks" />
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                    {documents.length} received
+                  </span>
+                </div>
+                <div className="p-3">
+                  {documents.length
+                    ? <PrivateDocumentReview enquiryId={enquiry._id} documents={documents} />
+                    : <div className="rounded-lg border border-dashed border-[#d9d2c2] bg-[#faf8f3] p-4">
+                        <p className="font-semibold text-slate-700">No documents received</p>
+                        <p className="mt-1 text-sm leading-5 text-slate-500">
+                          {submission.proofStatus === 'Requested'
+                            ? 'The request has been sent. Uploaded files will appear here.'
+                            : 'Send a document request to start verification.'}
+                        </p>
+                      </div>}
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+      </section>
+    </div>,
+    document.body
+  );
 }
-function ModalShell({ children, onClose }) { return <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true"><section className="mx-auto my-5 w-full max-w-6xl overflow-hidden rounded-2xl bg-white shadow-2xl"><div className="flex justify-end border-b border-slate-100 px-4 py-3"><button className="icon-btn" onClick={onClose} aria-label="Close seller case"><X size={18}/></button></div>{children}</section></div>; }

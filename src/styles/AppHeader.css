@@ -277,21 +277,21 @@
   font-size: 0.68rem;
 }
 
-.app-shell .topbar .notification-trigger {
-  color: #18374f !important;
-  background: rgba(255, 255, 255, 0.1) !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
+.app-shell .topbar button.notification-trigger {
+  color: #242321 !important;
+  background: #f4e8c9 !important;
+  border-color: #d4a72c !important;
 }
 
-.app-shell .topbar .notification-trigger:hover,
-.app-shell .topbar .notification-trigger.is-open {
-  color: #fff !important;
-  border-color: rgba(231, 199, 121, 0.6) !important;
-  background: rgba(255, 255, 255, 0.17) !important;
+.app-shell .topbar button.notification-trigger:hover,
+.app-shell .topbar button.notification-trigger.is-open {
+  color: #242321 !important;
+  border-color: #b98c18 !important;
+  background: #e1ba4d !important;
 }
 
-.notification-trigger > svg {
-  color: #fff;
+.app-shell .topbar button.notification-trigger > svg {
+  color: #242321 !important;
 }
 
 .notification-count {
@@ -302,7 +302,7 @@
   min-width: 17px;
   height: 17px;
   place-items: center;
-  border: 2px solid #0a2948;
+  border: 2px solid #242321;
   border-radius: 999px;
   padding: 0 3px;
   color: #fff;

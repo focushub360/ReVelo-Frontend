@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2, Inbox, LoaderCircle, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 export function LoadingState({ label = 'Loading records…' }) {
   return (
     <div className="card flex min-h-40 items-center justify-center gap-3 p-8 text-slate-500">
@@ -55,28 +56,97 @@ export function ConfirmDialog({
   title = 'Confirm action',
   message,
   confirm = 'Confirm',
+  danger = false,
+  disabled = false,
+  error,
   onConfirm,
   onCancel,
 }) {
   if (!open) return null;
-  return (
+  return createPortal(
     <div
-      role="dialog"
+      role="alertdialog"
       aria-modal="true"
+      aria-label={title}
       className="fixed inset-0 z-50 grid place-items-center bg-navy/40 p-4"
     >
       <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
         <h2 className="text-lg font-bold text-navy">{title}</h2>
         <p className="mt-2 text-sm text-slate-600">{message}</p>
+        {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
         <div className="mt-6 flex justify-end gap-3">
-          <button className="btn-secondary" onClick={onCancel}>
+          <button type="button" className="btn-secondary" disabled={disabled} onClick={onCancel}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={onConfirm}>
+          <button
+            type="button"
+            className={danger ? 'btn-secondary border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'btn-primary'}
+            disabled={disabled}
+            onClick={onConfirm}
+          >
             {confirm}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
+  );
+}
+
+export function InputDialog({
+  open,
+  title,
+  message,
+  label,
+  value,
+  onChange,
+  placeholder,
+  confirm = 'Save',
+  disabled = false,
+  error,
+  maxLength,
+  onConfirm,
+  onCancel,
+}) {
+  if (!open) return null;
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-50 grid place-items-center bg-navy/40 p-4"
+    >
+      <form
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onConfirm();
+        }}
+      >
+        <h2 className="text-lg font-bold text-navy">{title}</h2>
+        {message && <p className="mt-2 text-sm text-slate-600">{message}</p>}
+        <label className="label mt-5 block">
+          {label}
+          <input
+            autoFocus
+            className="field mt-2"
+            maxLength={maxLength}
+            placeholder={placeholder}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        </label>
+        {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+        <div className="mt-6 flex justify-end gap-3">
+          <button type="button" className="btn-secondary" disabled={disabled} onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-primary" disabled={disabled}>
+            {confirm}
+          </button>
+        </div>
+      </form>
+    </div>,
+    document.body
   );
 }

@@ -273,19 +273,21 @@
   margin: 0;
 }
 .app-shell.parking-editor-mode > .app-sidebar {
-  display: block !important;
+  display: flex !important;
   z-index: 80;
 }
 .app-shell.parking-editor-mode > section.parking-fullscreen {
   width: auto;
   max-width: none;
-  margin-left: 18rem !important;
+  margin-left: 0;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .app-shell.parking-editor-mode > section.parking-fullscreen {
-    margin-left: 18rem;
+    margin-left: 18rem !important;
   }
-  .app-shell.sidebar-collapsed.parking-editor-mode > section.parking-fullscreen { margin-left:0 !important; }
+  .app-shell.sidebar-collapsed.parking-editor-mode > section.parking-fullscreen {
+    margin-left: 5.25rem !important;
+  }
 }
 .parking-fullscreen .workspace {
   min-height: 100vh;
@@ -300,6 +302,8 @@
 .parking-cad-tools,.parking-cad-actions { display:flex; align-items:center; gap:7px; }
 .parking-cad-tools { flex:1 1 0; min-width:0; overflow-x:auto; padding:2px; }
 .parking-cad-actions { flex:0 0 auto; margin-left:auto; }
+.parking-cad-tools,.parking-cad-actions { scrollbar-width:none; -ms-overflow-style:none; }
+.parking-cad-tools::-webkit-scrollbar,.parking-cad-actions::-webkit-scrollbar { display:none; }
 .parking-cad-rotate-action { min-height:34px; padding:0 9px; border:1px solid rgba(190,226,92,.55); border-radius:7px; background:rgba(182,221,82,.14); color:#e6f8b6; font-size:11px; font-weight:800; white-space:nowrap; cursor:pointer; }
 .parking-cad-rotate-action:hover { background:rgba(182,221,82,.28); }
 .parking-slot-editor { display:grid; gap:10px; margin-top:14px; padding-top:14px; border-top:1px solid #dce5ee; }
@@ -316,6 +320,11 @@
 .parking-cad-publish,.parking-cad-exit,.parking-cad-new-lot,.parking-cad-reset,.parking-cad-delete,.parking-cad-top-reset { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:7px; font-size:12px; font-weight:800; transition:.16s ease; }
 .parking-cad-publish { min-height:40px; padding:0 14px; border:1px solid #9ec43e; background:#b6dd52; color:#071d36; box-shadow:0 3px 8px rgba(0,0,0,.18); }
 .parking-cad-publish:hover { background:#c5e76e; }
+.parking-cad-publish:disabled { cursor:wait; opacity:.55; }
+.parking-cad-save-feedback { position:absolute; top:86px; right:16px; z-index:12; display:flex; max-width:calc(100% - 32px); align-items:center; gap:14px; padding:11px 14px; border:1px solid; border-radius:8px; box-shadow:0 8px 24px rgba(36,35,33,.12); font-size:13px; font-weight:700; }
+.parking-cad-save-feedback.success { border-color:#c5d8c6; background:#f0f8f1; color:#285a34; }
+.parking-cad-save-feedback.error { border-color:#e7c1bb; background:#fff4f1; color:#8b2f24; }
+.parking-cad-save-feedback button { border:0; color:inherit; background:transparent; font-size:18px; line-height:1; }
 .parking-cad-exit { min-height:40px; padding:0 12px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.1); color:#fff; }
 .parking-cad-exit:hover { background:rgba(255,255,255,.2); }
 .parking-cad-body { display:grid; flex:1; min-width:0; min-height:0; grid-template-columns:238px minmax(0,1fr); }
@@ -362,15 +371,15 @@
 .parking-cad-state { min-height:100vh; display:grid; place-items:center; background:#edf0f2; color:#536074; font-weight:700; }.parking-cad-error { color:#c32936; }
 @media (max-width: 1120px) { .parking-cad-body,.parking-cad-body.has-selection { grid-template-columns:190px minmax(0,1fr); }.parking-cad-right { display:none; }.parking-cad-toolbar { gap:10px; }.parking-cad-brand span { display:none; }.parking-cad-actions .parking-cad-exit { font-size:0; width:40px; padding:0; }.parking-cad-actions .parking-cad-exit svg { margin:0; }.parking-cad-publish { font-size:0; width:40px; padding:0; }.parking-cad-publish svg { margin:0; } }
 @media (max-width: 680px) { .parking-cad { min-height:580px; }.parking-cad-toolbar { min-height:62px; padding:8px 10px; }.parking-cad-tools { gap:3px; }.parking-cad-tool { width:35px; height:35px; }.parking-cad-divider { display:none; }.parking-cad-body { grid-template-columns:1fr; }.parking-cad-left { display:none; }.parking-cad-stage { padding:8px; }.parking-cad-status { bottom:8px; left:8px; }.parking-cad-status span { min-width:auto; padding:6px 8px; }.parking-cad-status span:nth-child(2) { display:none; } }
-.parking-fullscreen .workspace > :first-child {
+.parking-fullscreen .workspace > :first-child:not(.parking-cad) {
   border-radius: 0;
   box-shadow: none;
   padding: 12px 20px 12px 76px;
 }
-.parking-fullscreen .workspace > :first-child h1 {
+.parking-fullscreen .workspace > :first-child:not(.parking-cad) h1 {
   font-size: 1.25rem;
 }
-.parking-fullscreen .workspace > :first-child p {
+.parking-fullscreen .workspace > :first-child:not(.parking-cad) p {
   display: none;
 }
 .parking-fullscreen .workspace > .card {

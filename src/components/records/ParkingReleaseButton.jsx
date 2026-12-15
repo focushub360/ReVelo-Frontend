@@ -1,30 +1,37 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
+import { InputDialog } from '../ui.jsx';
 
 export function ParkingReleaseButton({ row }) {
   const qc = useQueryClient();
   const [releaseError, setReleaseError] = useState('');
+  const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
+  const [releaseReason, setReleaseReason] = useState('Vehicle departed parking yard');
   const release = useMutation({
     mutationFn: ({ vehicle, reason }) => api.post('/parking/release', { vehicle, reason }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['parking/slots'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       qc.invalidateQueries({ queryKey: ['vehicles'] });
+      setReleaseDialogOpen(false);
     },
     onError: (error) =>
       setReleaseError(error.response?.data?.error?.message || 'Unable to release this vehicle.'),
   });
   const releaseVehicle = () => {
-    const registration = row.activeVehicle?.registration || 'this vehicle';
-    if (!window.confirm(`Release ${registration} from ${row.code}? The slot will become available.`))
-      return;
-    const reason = window.prompt('Reason for releasing this vehicle:', 'Vehicle departed parking yard');
-    if (!reason?.trim()) return;
     setReleaseError('');
+    setReleaseReason('Vehicle departed parking yard');
+    setReleaseDialogOpen(true);
+  };
+  const submitRelease = () => {
+    if (!releaseReason.trim()) {
+      setReleaseError('Enter a reason for releasing this vehicle.');
+      return;
+    }
     release.mutate({
       vehicle: row.activeVehicle?._id || row.activeVehicle?.id,
-      reason: reason.trim(),
+      reason: releaseReason.trim(),
     });
   };
   if (
@@ -42,11 +49,24 @@ export function ParkingReleaseButton({ row }) {
       >
         {release.isPending ? 'Releasing vehicle…' : 'Release vehicle'}
       </button>
-      {releaseError && (
+      {releaseError && !releaseDialogOpen && (
         <p role="alert" className="mt-2 text-xs leading-5 text-red-700">
           {releaseError}
         </p>
       )}
+      <InputDialog
+        open={releaseDialogOpen}
+        title="Release vehicle?"
+        message={`Release ${row.activeVehicle?.registration || 'this vehicle'} from ${row.code}? The slot will become available.`}
+        label="Reason for releasing this vehicle"
+        value={releaseReason}
+        onChange={(value) => { setReleaseReason(value); setReleaseError(''); }}
+        confirm={release.isPending ? 'Releasing…' : 'Release vehicle'}
+        disabled={release.isPending}
+        error={releaseError}
+        onCancel={() => { setReleaseDialogOpen(false); setReleaseError(''); }}
+        onConfirm={submitRelease}
+      />
     </div>
   );
 }
